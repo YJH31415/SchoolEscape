@@ -512,6 +512,8 @@ renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==lookPoin
 function endLook(e){if(e.pointerId===lookPointer)lookPointer=null;}
 renderer.domElement.addEventListener('pointerup',endLook);renderer.domElement.addEventListener('pointercancel',endLook);
 
+// Empty registry keeps the wind-animation loop safe when no instanced foliage is registered.
+const animatedFoliage=[];
 const clock=new THREE.Clock();
 function animate(){
  requestAnimationFrame(animate);
