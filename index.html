@@ -263,13 +263,30 @@ function goal(x,z,dir=1){
  box(w,.13,.13,x,y+h,z,white);
 }
 
-// Track lanes: continuous rounded-rectangle perimeter, visually distinct from the field.
+// Five evenly spaced lanes on a proper rounded-rectangle athletics track.
+ // Each lane follows the same smooth four-corner geometry; no pinched or diagonal joins.
+function roundedTrackPoints(width,depth,radius,y){
+ const hw=width/2,hd=depth/2,r=Math.min(radius,hw*.48,hd*.48);
+ const corners=[
+  {cx:hw-r,cz:-hd+r,a0:-90,a1:0},
+  {cx:hw-r,cz:hd-r,a0:0,a1:90},
+  {cx:-hw+r,cz:hd-r,a0:90,a1:180},
+  {cx:-hw+r,cz:-hd+r,a0:180,a1:270}
+ ];
+ const pts=[];
+ for(const c of corners){
+  for(let j=0;j<=12;j++){
+   const a=(c.a0+(c.a1-c.a0)*j/12)*Math.PI/180;
+   pts.push([c.cx+r*Math.cos(a),y,fieldCenterZ+c.cz+r*Math.sin(a)]);
+  }
+ }
+ pts.push(pts[0]);
+ return pts;
+}
 for(let lane=0;lane<5;lane++){
  const inset=lane*1.65;
- const x=-52+inset,z=fieldCenterZ-35+inset,w=104-2*inset,d=70-2*inset;
- line([[x+w*.18,.15,z],[x+w*.82,.15,z],[x+w,.15,z+d*.22],
-       [x+w,.15,z+d*.78],[x+w*.82,.15,z+d],[x+w*.18,.15,z+d],
-       [x,.15,z+d*.78],[x,.15,z+d*.22],[x+w*.18,.15,z]],0xe5d8c8,.045);
+ const pts=roundedTrackPoints(108-2*inset,74-2*inset,15-inset,.155);
+ line(pts,0xe5d8c8,.045);
 }
 
 // No invented basketball hoops or freestanding structures on the football pitch.
