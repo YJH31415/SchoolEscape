@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SCHOOL ESCAPE — Exterior Prototype</title>
+<style>
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111;font-family:system-ui,sans-serif}
+  #game{position:fixed;inset:0}
+  #hud{position:fixed;left:16px;top:14px;color:#fff;background:#101522aa;padding:12px 15px;border:1px solid #ffffff30;border-radius:12px;backdrop-filter:blur(8px);font-size:13px;line-height:1.55;z-index:2}
+  #title{font-weight:800;letter-spacing:.12em;font-size:15px}
+  #help{opacity:.8}
+  #start{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#07101a55,#07101acc);color:white;z-index:3;text-align:center}
+  #panel{max-width:440px;margin:20px;padding:28px;border:1px solid #ffffff45;border-radius:18px;background:#111827d9;box-shadow:0 20px 70px #0008}
+  #panel h1{margin:0 0 8px;letter-spacing:.12em;font-size:clamp(25px,5vw,42px)}
+  #panel p{color:#d5d9e2;line-height:1.6}
+  button{border:0;border-radius:10px;padding:12px 22px;background:#e8a85b;color:#21170c;font-weight:800;font-size:15px;cursor:pointer}
+  #crosshair{position:fixed;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#fff9;transform:translate(-50%,-50%);z-index:1;pointer-events:none}
+  @media(max-width:700px){#help{max-width:220px}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud"><div id="title">SCHOOL ESCAPE</div><div>학교 외관 · 3D 프로토타입</div><div id="help">클릭 후 WASD / 방향키 이동 · 마우스로 시점 회전 · ESC로 해제</div></div>
+<div id="crosshair"></div>
+<div id="start"><div id="panel"><h1>SCHOOL ESCAPE</h1><p>사진을 참고해 만든 학교 외관 초기 모델입니다.<br>시작을 누르고 운동장과 본관 주변을 둘러보세요.</p><button id="startBtn">탐험 시작</button></div></div>
+<script type="module">
+import * as THREE from 'three';
+
+const mount=document.querySelector('#game');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9bb7d0);
+scene.fog=new THREE.FogExp2(0x9a9aa0,0.0027);
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,700);
+camera.position.set(0,2.1,47);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.12;
+mount.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xc9ddff,0x665344,2.0));
+const sun=new THREE.DirectionalLight(0xffd2a0,3.1);
+sun.position.set(-35,55,28);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;
+scene.add(sun);
+
+const mat=(color,roughness=.85,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+const asphalt=mat(0x34383a), concrete=mat(0xb8b8b2), brick=mat(0x806b69), pale=mat(0xb8c0c2), dark=mat(0x26313a), glass=new THREE.MeshStandardMaterial({color:0x477b91,metalness:.35,roughness:.22}), trim=mat(0x4b5054), turf=mat(0x326b42), white=mat(0xe5e4d8), blue=mat(0x277eae), stone=mat(0x77766d), pine=mat(0x244a32), trunk=mat(0x55402d), hedge=mat(0x315a36);
+function box(w,h,d,x,y,z,material, parent=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
+function cylinder(rt,rb,h,x,y,z,material,parent=scene,segments=8){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,segments),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
+function line(points,color=0xffffff,r=.045){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(12,points.length*4),r,6,false),mat(color));scene.add(mesh);return mesh;}
+
+// Ground and sloped approach road
+box(190,.5,190,0,-.35,-10,turf);
+const road=box(27,.18,92,0,-.02,42,asphalt);road.rotation.x=-.015;
+box(29,.12,1.2,0,.08,-2,concrete);
+for(let i=0;i<13;i++){box(.12,.025,3,0,.09,8+i*5,mat(0xb5a77a));}
+
+// Main school: long four-storey facade
+box(68,17,15,0,8.5,-30,pale);
+box(69,.65,15.3,0,17.15,-30,trim);
+box(69,.45,15.3,0,.15,-30,trim);
+for(let floor=0;floor<4;floor++){
+  const y=3.0+floor*3.65;
+  box(68,.16,.12,0,y-1.45,-22.38,trim);
+  for(let i=0;i<22;i++){
+    const x=-32.2+i*3.05;
+    box(2.45,1.65,.16,x,y,-22.35,glass);
+    box(2.58,.12,.22,x,y+.88,-22.32,trim);
+    box(2.58,.12,.22,x,y-.88,-22.32,trim);
+    box(.10,1.8,.22,x,y,-22.30,trim);
+  }
+}
+// Entrance projection and canopy
+box(17,5.3,5,0,3.0,-20,pale);
+box(18,.3,6,0,5.8,-17.1,trim);
+for(let x=-7;x<=7;x+=2.8){box(.12,3.7,.12,x,2,-17,trim);}
+box(15,.12,4.2,0,5.98,-15.2,blue);
+for(let i=0;i<15;i++) box(.95,.05,4.15,-6.55+i*.94,6.07,-15.2,i%2?white:blue);
+
+// Curved glass wing on left, approximated with segmented facade
+box(18,17,14,-42,8.5,-31,brick);
+for(let i=0;i<7;i++){
+  const a=Math.PI*.12+i*(Math.PI*.76/6);
+  const x=-42+10*Math.cos(a),z=-31+8*Math.sin(a);
+  const win=box(3.0,14,.22,x,9.0,z,glass);
+  win.rotation.y=-a+Math.PI/2;
+}
+box(18,.45,14,-42,17.1,-31,trim);
+box(19,.5,14,-42,.15,-31,trim);
+for(let i=0;i<7;i++){box(.13,14,.18,-49.5+i*2.5,9,-23.75,trim);}
+
+// Schoolyard canopy stands and field
+box(88,.25,54,0,.0,2,turf);
+for(let i=0;i<18;i++){
+  const x=-43+i*5.05;
+  box(.12,3.1,.12,x,1.6,-8,trim);
+}
+for(let i=0;i<17;i++){
+  const x=-42.5+i*5.05;
+  const stripe=box(5.0,.12,9,x,3.25,-8,i%2?blue:white);
+  stripe.rotation.x=.04;
+}
+const field=box(83,.08,48,0,.16,7,mat(0x347746));field.receiveShadow=true;
+function fieldLine(x1,z1,x2,z2){line([[x1,.23,z1],[x2,.23,z2]],0xe9e8d7,.055);}
+fieldLine(-40,-15,40,-15);fieldLine(-40,29,40,29);fieldLine(-40,-15,-40,29);fieldLine(40,-15,40,29);
+const circle=new THREE.Mesh(new THREE.TorusGeometry(7,.055,6,64),white);circle.rotation.x=Math.PI/2;circle.position.set(0,.24,7);scene.add(circle);
+fieldLine(0,-15,0,29);
+function goal(x,z,dir=1){
+ const g=new THREE.Group();scene.add(g);
+ const y=.18,w=7,h=2.5;
+ const back=z+dir*1.8;
+ const posts=[[-w/2,0,0],[w/2,0,0],[-w/2,h,0],[w/2,h,0]];
+ line([[x-w/2,y,z],[x-w/2,y+h,z],[x+w/2,y+h,z],[x+w/2,y,z]],0xe8e8df,.09);
+ line([[x-w/2,y,z],[x-w/2,y+h,back],[x+w/2,y+h,back],[x+w/2,y,back]],0xbfc6c1,.035);
+ line([[x-w/2,y,z],[x+w/2,y,z]],0xe8e8df,.08);
+}
+goal(-31,-14,1);goal(31,28,-1);
+
+// Track on the right side
+const track=box(10,.12,53,49,.08,7,mat(0x9a594b));
+for(let i=0;i<5;i++)box(.08,.03,53,45+i*2,.16,7,white);
+
+// Entry landscaping: stone border, shrubs and pine trees
+for(let i=0;i<17;i++){
+ const x=17+i*2.15,z=38+Math.sin(i*.45)*2;
+ const s=.65+(i%3)*.16;
+ const b=box(1.8*s,1.1*s,1.1*s,x,.5,z,stone);b.rotation.y=i*.4;
+ const bush=new THREE.Mesh(new THREE.IcosahedronGeometry(1.5*s,1),hedge);bush.position.set(x,.9*s+1,z);bush.scale.set(1.35, .8, .85);bush.castShadow=true;scene.add(bush);
+}
+function pineTree(x,z,scale=1){
+ const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);scene.add(g);
+ cylinder(.35,.55,5,0,2.5,0,trunk,g,7);
+ for(let i=0;i<4;i++){
+   const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(2.5-i*.25,1),pine);
+   crown.position.set((i%2?-.65:.55),4.1+i*.85,(i%2?.45:-.4));
+   crown.scale.set(1.35,.55,1.05);crown.castShadow=true;g.add(crown);
+ }
+ return g;
+}
+pineTree(-58,34,2.1);pineTree(-50,48,1.7);pineTree(31,43,1.8);pineTree(43,49,2.1);pineTree(57,35,1.7);pineTree(62,17,1.25);
+for(let i=0;i<10;i++){pineTree(20+i*3,55+(i%2)*3,.65+(i%3)*.12);}
+
+// Stone school marker
+box(1.7,4.2,1.0,9,2.1,36,mat(0xb4ad92));
+box(2.0,.2,1.2,9,4.25,36,trim);
+// Lamp posts
+for(const x of [-13,13]){
+ cylinder(.12,.18,5,x,2.5,31,trim);
+ cylinder(.45,.25,.35,x,5.15,31,mat(0xd8c9a3),scene,12);
+ const glow=new THREE.PointLight(0xffd69b,1.1,18);glow.position.set(x,5.2,31);scene.add(glow);
+}
+
+// Distant skyline blocks
+for(let i=0;i<5;i++){
+ const x=-78+i*17,z=-55-(i%2)*8,h=24+(i%3)*8;
+ box(12,h,12,x,h/2,z,mat(0x858b91));
+ for(let f=0;f<Math.floor(h/3);f++)for(let c=0;c<3;c++)box(2,1.5,.08,x-3.5+c*3.5,f*3+2,z+6.05,glass);
+}
+
+// Warm late-afternoon atmosphere
+const skyGeo=new THREE.SphereGeometry(450,24,16);
+const skyMat=new THREE.MeshBasicMaterial({color:0xc18b70,side:THREE.BackSide});
+const sky=new THREE.Mesh(skyGeo,skyMat);scene.add(sky);
+const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(4,16,12),new THREE.MeshBasicMaterial({color:0xffc27b}));
+sunDisc.position.set(-95,28,-100);scene.add(sunDisc);
+
+// Player look + movement
+let yaw=0,pitch=0,locked=false;
+const keys={};
+const start=document.querySelector('#start');
+document.querySelector('#startBtn').addEventListener('click',()=>{start.style.display='none';renderer.domElement.requestPointerLock?.();});
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;});
+document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;pitch=Math.max(-1.15,Math.min(1.15,pitch));});
+addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();});
+addEventListener('keyup',e=>keys[e.code]=false);
+renderer.domElement.addEventListener('click',()=>{if(start.style.display==='none'&&!locked)renderer.domElement.requestPointerLock?.();});
+const clock=new THREE.Clock();
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.04);
+ const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+ const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+ const move=new THREE.Vector3();
+ if(keys.KeyW||keys.ArrowUp)move.add(forward);
+ if(keys.KeyS||keys.ArrowDown)move.sub(forward);
+ if(keys.KeyD||keys.ArrowRight)move.add(right);
+ if(keys.KeyA||keys.ArrowLeft)move.sub(right);
+ if(move.lengthSq()>0){move.normalize().multiplyScalar((keys.ShiftLeft?10:5)*dt);camera.position.add(move);}
+ camera.position.x=THREE.MathUtils.clamp(camera.position.x,-82,82);
+ camera.position.z=THREE.MathUtils.clamp(camera.position.z,-75,82);
+ camera.position.y=2.1;
+ camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
+ renderer.render(scene,camera);
+}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+</script>
+</body>
+</html>
