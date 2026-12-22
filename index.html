@@ -231,26 +231,27 @@ for(let floor=0;floor<4;floor++) for(let j=0;j<3;j++)
  schoolBox(2.6,1.55,.16,-38+j*3.6,2.6+floor*3.25,-35.88,windowGlass);
 
 // --- Football field and athletics track ---
-function fieldLine(x1,z1,x2,z2){line([[x1,.27,z1],[x2,.27,z2]],0xe9e8d7,.055);}
+function fieldLine(x1,z1,x2,z2){line([[x1,.30,z1],[x2,.30,z2]],0xe9e8d7,.055);}
 const fieldCenterZ=12, fieldW=88, fieldD=54;
-// One continuous red track apron surrounds the turf; the turf is inset so the two never overlap.
-const trackOuterW=112, trackOuterD=82, trackInnerW=88, trackInnerD=54;
-box(trackOuterW,.22,trackOuterD,0,.015,fieldCenterZ,mat(0x98594b));
-box(trackInnerW,.12,trackInnerD,0,.18,fieldCenterZ,turf);
-// Turf mowing bands are clipped to the inner pitch dimensions.
+// Layer order and dimensions: red track base first, then inset green pitch.
+// Red apron extends 12 units beyond the turf on every side.
+const trackW=112,trackD=78;
+box(trackW,.22,trackD,0,.015,fieldCenterZ,mat(0x98594b));
+// Turf is narrower and shorter than the track base; no shared edges or overlap.
+box(fieldW,.12,fieldD,0,.19,fieldCenterZ,turf);
+// Alternating turf bands fit exactly inside the 88 x 54 pitch.
 for(let i=0;i<11;i++){
- const stripe=box(8,.018,53.5,-40+i*8,.252,fieldCenterZ,
+ box(8,.018,53.5,-40+i*8,.26,fieldCenterZ,
   new THREE.MeshStandardMaterial({color:i%2?0x477c43:0x356c3b,roughness:1}));
- stripe.receiveShadow=true;
 }
-// Football pitch markings stay entirely on the turf.
+// Pitch markings.
 const zN=fieldCenterZ-fieldD/2+2.5,zS=fieldCenterZ+fieldD/2-2.5;
 const xL=-fieldW/2+2.5,xR=fieldW/2-2.5;
 fieldLine(xL,zN,xR,zN);fieldLine(xL,zS,xR,zS);
 fieldLine(xL,zN,xL,zS);fieldLine(xR,zN,xR,zS);
 fieldLine(0,zN,0,zS);
 const centerCircle=new THREE.Mesh(new THREE.TorusGeometry(8,.065,6,72),white);
-centerCircle.rotation.x=Math.PI/2;centerCircle.position.set(0,.27,fieldCenterZ);scene.add(centerCircle);
+centerCircle.rotation.x=Math.PI/2;centerCircle.position.set(0,.30,fieldCenterZ);scene.add(centerCircle);
 for(const side of [-1,1]){
  const edgeZ=side<0?zN:zS;
  const boxEdgeZ=fieldCenterZ+side*17;
@@ -258,26 +259,27 @@ for(const side of [-1,1]){
  fieldLine(-18,edgeZ,-18,boxEdgeZ);
  fieldLine(18,edgeZ,18,boxEdgeZ);
 }
-// Running lanes: rounded rectangles on the red apron, outside the turf boundary.
-function roundedTrackPoints(halfW,halfD,radius,y){
- const cx=0,cz=fieldCenterZ, pts=[];
+// Five lane boundaries on the red track. Each is a true rounded rectangle,
+// with straight sides and quarter-circle corners, all outside the green pitch.
+function addTrackLane(halfW,halfD,radius,y){
+ const pts=[];
  const corners=[
-  [cx+halfW-radius,cz-halfD+radius,-Math.PI/2,0],
-  [cx+halfW-radius,cz+halfD-radius,0,Math.PI/2],
-  [cx-halfW+radius,cz+halfD-radius,Math.PI/2,Math.PI],
-  [cx-halfW+radius,cz-halfD+radius,Math.PI,Math.PI*1.5]
+  [halfW-radius,-halfD+radius,-Math.PI/2,0],
+  [halfW-radius, halfD-radius,0,Math.PI/2],
+  [-halfW+radius,halfD-radius,Math.PI/2,Math.PI],
+  [-halfW+radius,-halfD+radius,Math.PI,Math.PI*1.5]
  ];
- for(const [x,z,a,b] of corners){
-  for(let j=0;j<=12;j++){
-   const t=a+(b-a)*j/12;
-   pts.push([x+radius*Math.cos(t),y,z+radius*Math.sin(t)]);
+ for(const [cx,cz,a,b] of corners){
+  for(let j=0;j<=16;j++){
+   const t=a+(b-a)*j/16;
+   pts.push([cx+radius*Math.cos(t),y,fieldCenterZ+cz+radius*Math.sin(t)]);
   }
  }
- pts.push(pts[0]);return pts;
+ pts.push(pts[0]);
+ line(pts,0xe5d8c8,.045);
 }
 for(let lane=0;lane<5;lane++){
- const halfW=55-lane*1.65,halfD=40-lane*1.65,radius=12-lane*.25;
- line(roundedTrackPoints(halfW,halfD,radius,.15),0xe5d8c8,.045);
+ addTrackLane(55-lane*1.7,38-lane*1.7,12-lane*.25,.145);
 }
 
 // --- Covered spectator stand along the school-side edge of the field ---
