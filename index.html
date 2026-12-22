@@ -144,69 +144,89 @@ function line(points,color=0xffffff,r=.045){const curve=new THREE.CatmullRomCurv
 // Coordinate plan: main building north (-Z), sports field in front, entrance drive south (+Z).
 // Existing camera, keyboard/touch input, movement and game-state code are intentionally retained.
 
-// Large site base and surrounding asphalt access
-box(220,.65,220,0,-.48,5,mat(0x7d806f));
-box(190,.16,190,0,-.08,5,mat(0x68735f));
-box(24,.12,82,-18,.015,54,asphalt);                 // main entrance drive
-box(28,.12,14,-18,.02,13,asphalt);                  // forecourt apron
-box(92,.12,8,0,.02,-25,asphalt);                    // service lane behind stands
+// Site terrain: lower sports-field basin and raised school terrace.
+box(240,.8,240,0,-2.85,5,mat(0x77796f));
+box(220,.18,220,0,-2.36,5,mat(0x68735f));
+// Raised upper campus terrace, 3.6 m above the sports-field level.
+box(118,.75,39,0,3.22,-43,mat(0x85857e));
+box(116,.16,37,0,3.68,-43,concrete);
+box(120,3.55,1.1,0,1.82,-23.2,mat(0x85827b));
+box(120,.22,1.35,0,3.72,-23.2,facadeTrim);
+function terrainRamp(x,width,zTop,zBottom,yTop,yBottom){
+ const g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.Float32BufferAttribute([
+  x-width/2,yBottom,zBottom,x+width/2,yBottom,zBottom,
+  x-width/2,yTop,zTop,x+width/2,yTop,zTop
+ ],3));
+ g.setIndex([0,2,1,1,2,3]);g.computeVertexNormals();
+ const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x99968c,side:THREE.DoubleSide,roughness:.95}));
+ m.receiveShadow=true;scene.add(m);
+}
+terrainRamp(-62,15,-25,-3,3.7,-2.25);
+terrainRamp(62,15,-25,-3,3.7,-2.25);
+terrainRamp(-18,13,-23,20,3.65,-2.25);
+box(24,.12,82,-18,.015,54,asphalt);
+box(28,.12,14,-18,.02,13,asphalt);
+box(92,.12,8,0,3.78,-25,asphalt);
 for(let i=0;i<8;i++) box(.13,.025,3,-18,.09,20+i*6,mat(0xc4b98f));
 
-// --- Main building: long, five-storey white/grey school block ---
+// --- Main building: five storeys on the raised upper campus terrace ---
+const SCHOOL_LEVEL=3.6;
+const schoolBox=(w,h,d,x,y,z,m)=>box(w,h,d,x,y+SCHOOL_LEVEL,z,m);
 const schoolWall=mat(0xd5d8d5), schoolSide=mat(0xbfc5c5), facadeTrim=mat(0x727b7e);
 const windowGlass=new THREE.MeshStandardMaterial({color:0x477184,metalness:.24,roughness:.2});
 const windowDark=mat(0x26343b);
-box(78,20.65,18,0,10.475,-43,schoolWall);
-box(79,.55,18.4,0,20.9,-43,facadeTrim);
-box(79,.42,18.4,0,.18,-43,schoolSide);
-box(.35,20.2,.35,-38,10.45,-34.0,facadeTrim);
-box(.35,20.2,.35,38,10.45,-34.0,facadeTrim);
+schoolBox(78,20.65,18,0,10.475,-43,schoolWall);
+schoolBox(79,.55,18.4,0,20.9,-43,facadeTrim);
+schoolBox(79,.42,18.4,0,.18,-43,schoolSide);
+schoolBox(.35,20.2,.35,-38,10.45,-34.0,facadeTrim);
+schoolBox(.35,20.2,.35,38,10.45,-34.0,facadeTrim);
 
 // Repeated horizontal window bands on the field-facing elevation.
 for(let floor=0;floor<5;floor++){
  const y=2.55+floor*3.85;
- box(76,.13,.18,0,y-1.45,-33.88,facadeTrim);
+ schoolBox(76,.13,.18,0,y-1.45,-33.88,facadeTrim);
  for(let i=0;i<24;i++){
   const x=-36.5+i*3.17;
-  box(2.35,1.78,.13,x,y,-33.82,windowGlass);
-  box(2.48,.10,.20,x,y+.94,-33.78,windowDark);
-  box(2.48,.10,.20,x,y-.94,-33.78,windowDark);
-  box(.09,1.9,.2,x,y,-33.77,facadeTrim);
+  schoolBox(2.35,1.78,.13,x,y,-33.82,windowGlass);
+  schoolBox(2.48,.10,.20,x,y+.94,-33.78,windowDark);
+  schoolBox(2.48,.10,.20,x,y-.94,-33.78,windowDark);
+  schoolBox(.09,1.9,.2,x,y,-33.77,facadeTrim);
  }
 }
 // Side elevations: restrained rows of windows, so the building reads as a volume.
 for(const sideX of [-39.12,39.12]){
  for(let floor=0;floor<5;floor++) for(let j=0;j<4;j++){
-  box(.14,1.55,2.6,sideX,2.7+floor*3.85,-49+j*4.1,windowGlass);
+  schoolBox(.14,1.55,2.6,sideX,2.7+floor*3.85,-49+j*4.1,windowGlass);
  }
 }
 
 // Main entrance lobby: projecting lower volume, glazed doors and a blue/white canopy.
-box(21,6.4,7.2,-3,3.25,-31.0,schoolSide);
-box(21.4,.35,7.5,-3,6.55,-31.0,facadeTrim);
-box(15.8,4.4,.16,-3,2.65,-27.32,windowGlass);
-for(let i=0;i<8;i++) box(.12,4.3,.2,-10.2+i*2.05,2.65,-27.2,facadeTrim);
-box(19,.18,5.4,-3,6.85,-27.1,blue);
+schoolBox(21,6.4,7.2,-3,3.25,-31.0,schoolSide);
+schoolBox(21.4,.35,7.5,-3,6.55,-31.0,facadeTrim);
+schoolBox(15.8,4.4,.16,-3,2.65,-27.32,windowGlass);
+for(let i=0;i<8;i++) schoolBox(.12,4.3,.2,-10.2+i*2.05,2.65,-27.2,facadeTrim);
+schoolBox(19,.18,5.4,-3,6.85,-27.1,blue);
 for(let i=0;i<19;i++){
- const panel=box(.98,.08,5.35,-12+i*1.0,6.96,-27.1,i%2?white:blue);
+ const panel=schoolBox(.98,.08,5.35,-12+i*1.0,6.96,-27.1,i%2?white:blue);
  panel.rotation.z=.018*Math.sin(i);
 }
 
 // Left-hand curved glass wing, based on the rounded red/brown building in the photos.
-box(18,16.4,17,-48,8.35,-42,brick);
+schoolBox(18,16.4,17,-48,8.35,-42,brick);
 for(let i=0;i<9;i++){
  const angle=-Math.PI*.43+i*(Math.PI*.86/8);
  const x=-48+9.2*Math.sin(angle), z=-36.0-8.4*Math.cos(angle);
- const pane=box(2.75,14.2,.22,x,8.9,z,windowGlass);
+ const pane=schoolBox(2.75,14.2,.22,x,8.9,z,windowGlass);
  pane.rotation.y=angle;
- box(.12,14.5,.28,x+Math.cos(angle)*1.36,8.9,z-Math.sin(angle)*1.36,facadeTrim);
+ schoolBox(.12,14.5,.28,x+Math.cos(angle)*1.36,8.9,z-Math.sin(angle)*1.36,facadeTrim);
 }
-box(18.8,.5,17.2,-48,16.75,-42,facadeTrim);
-box(18.8,.45,17.2,-48,.2,-42,schoolSide);
+schoolBox(18.8,.5,17.2,-48,16.75,-42,facadeTrim);
+schoolBox(18.8,.45,17.2,-48,.2,-42,schoolSide);
 // Short connector wing links the curved volume to the main block.
-box(12,14,12,-34,7.2,-42,schoolSide);
+schoolBox(12,14,12,-34,7.2,-42,schoolSide);
 for(let floor=0;floor<4;floor++) for(let j=0;j<3;j++)
- box(2.6,1.55,.16,-38+j*3.6,2.6+floor*3.25,-35.88,windowGlass);
+ schoolBox(2.6,1.55,.16,-38+j*3.6,2.6+floor*3.25,-35.88,windowGlass);
 
 // --- Football field and athletics track ---
 function fieldLine(x1,z1,x2,z2){line([[x1,.27,z1],[x2,.27,z2]],0xe9e8d7,.055);}
@@ -235,10 +255,10 @@ for(const side of [-1,1]){
  fieldLine(18,side<0?zN+2:zS-2,18,goalZ);
 }
 function goal(x,z,dir=1){
- const y=.28,w=7.2,h=2.55,back=z+dir*2.0;
- line([[x-w/2,y,z],[x-w/2,y+h,z],[x+w/2,y+h,z],[x+w/2,y,z]],0xe9e9e1,.085);
- line([[x-w/2,y,z],[x-w/2,y+h,back],[x+w/2,y+h,back],[x+w/2,y,back]],0xd5d9d3,.035);
- line([[x-w/2,y,z],[x+w/2,y,z]],0xe9e9e1,.075);
+ const y=.28,w=7.2,h=2.45;
+ box(.13,h,.13,x-w/2,y+h/2,z,white);
+ box(.13,h,.13,x+w/2,y+h/2,z,white);
+ box(w,.13,.13,x,y+h,z,white);
 }
 goal(0,zN+1,1);goal(0,zS-1,-1);
 
@@ -251,18 +271,7 @@ for(let lane=0;lane<5;lane++){
        [x,.15,z+d*.78],[x,.15,z+d*.22],[x+w*.18,.15,z]],0xe5d8c8,.045);
 }
 
-// Blue basketball / multi-purpose court at the far-right edge of the grounds.
-box(24,.14,17,62,.12,-10,blue);
-for(const x of [50,74]) for(const z of [-18.5,-1.5]){
- box(.16,.035,.16,x,.22,z,white);
-}
-line([[50,.22,-18.5],[74,.22,-18.5],[74,.22,-1.5],[50,.22,-1.5],[50,.22,-18.5]],0xf1f2e9,.055);
-line([[62,.23,-18.5],[62,.23,-1.5]],0xf1f2e9,.05);
-const hoopMat=mat(0xe7e8e3);
-for(const x of [52,72]){
- box(.16,3.0,.16,x,1.65,x===52?-19:-.5,trim);
- box(1.7,1.0,.12,x,3.1,x===52?-19:-.5,hoopMat);
-}
+// No invented basketball hoops or freestanding structures on the football pitch.
 
 // --- Covered spectator stand along the school-side edge of the field ---
 box(88,.35,7.4,0,1.0,-18.8,mat(0x77766e));        // stand foundation
