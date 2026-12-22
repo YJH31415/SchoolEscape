@@ -317,7 +317,7 @@ box(14.8,.16,6.7,0,standDeckY+.355,-22.0,mat(0x777d7b));
  // Three short access treads at the front of the podium; the broad field stair remains separate.
  for(let step=0;step<3;step++){
   const h=(step+1)*.70/3;
-  box(3.8,h,.36,0,standDeckTop+h/2,-19.35-step*.36,concrete);
+  box(3.8,h,.34,0,standDeckTop+h/2,-18.82-step*.34,concrete);
  }
 for(const side of [-1,1]){
  const x=side*29;
@@ -668,8 +668,9 @@ const solidBoxes=[
  // Raised spectator deck slabs (solid from below; walkable from their top).
  {minX:-51,maxX:-7,minZ:-28.35,maxZ:-17.8,minY:standDeckY-.275,maxY:standDeckTop},
  {minX:7,maxX:51,minZ:-28.35,maxZ:-17.8,minY:standDeckY-.275,maxY:standDeckTop},
- // The podium body and its side/rear fascia.
- {minX:-6.4,maxX:6.4,minZ:-24.5,maxZ:-19.5,minY:standDeckTop,maxY:standDeckTop+.70},
+ // Podium side masses and rear fascia; the center-front gap is reserved for its own short access steps.
+ {minX:-6.4,maxX:-1.9,minZ:-24.5,maxZ:-19.5,minY:standDeckTop,maxY:standDeckTop+.70},
+ {minX:1.9,maxX:6.4,minZ:-24.5,maxZ:-19.5,minY:standDeckTop,maxY:standDeckTop+.70},
  {minX:-6.5,maxX:6.5,minZ:-24.38,maxZ:-24.12,minY:standDeckTop,maxY:standDeckTop+1.2},
  {minX:-6.4,maxX:-6.1,minZ:-24.1,maxZ:-19.9,minY:standDeckTop,maxY:standDeckTop+1.0},
  {minX:6.1,maxX:6.4,minZ:-24.1,maxZ:-19.9,minY:standDeckTop,maxY:standDeckTop+1.0},
@@ -693,6 +694,7 @@ function collidesAt(x,z,footY){
  // Canopy columns and staircase side parapets.
  for(let i=0;i<27;i++){
   const px=-49+i*3.77;
+  if(Math.abs(px)<5.5) continue; // keep the central stair opening clear
   if(Math.hypot(x-px,z+18.0)<r+.16 && headY>4.7 && footY<7.35) return true;
  }
  for(const px of [-5.35,5.35]){
@@ -707,13 +709,13 @@ function stairHeight(x,z){
   const t=THREE.MathUtils.clamp((z+7.95)/9.6,0,1);
   return Math.round(t*12)/12*standDeckTop;
  }
- // Short, separate access steps leading onto the raised central podium.
- if(Math.abs(x)<1.75 && z>=-20.55 && z<=-18.95){
-  const step=Math.min(3,Math.max(0,Math.floor((-z-18.95)/.36)+1));
+ // Three short, separate access treads on the podium's south/front edge.
+ if(Math.abs(x)<1.75 && z>=-19.85 && z<=-18.65){
+  const step=z>-19.05?0:(z>-19.40?1:2);
   return standDeckTop+step*.70/3;
  }
- // Flat top of the command podium; it is deliberately distinct from the field staircase.
- if(Math.abs(x)<6.0 && z>=-24.35 && z<=-19.5) return standDeckTop+.70;
+ // Flat top of the command podium; reached only through its own front access steps.
+ if(Math.abs(x)<6.0 && z>=-24.35 && z<=-19.85) return standDeckTop+.70;
  // Raised spectator deck behind the retaining wall.
  for(const side of [-1,1]){
   if(x*side>=7.6 && x*side<=50.5 && z>=-28.25 && z<=-18.65) return standDeckTop;
