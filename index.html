@@ -317,10 +317,10 @@ const rimMat=mat(0xe58b36),boardMat=new THREE.MeshStandardMaterial({color:0xe4ed
 for(const side of [-1,1]){
  const x=side*(courtW/2-1.8),postZ=courtZ;
  cylinder(.14,.18,3.25,x,1.85,postZ,courtFrame,scene,10);
- box(.16,1.12,.10,x,3.45,postZ,boardMat);
- box(.72,.48,.07,x,3.38,postZ+(side<0?-.13:.13),courtLine);
+ box(.10,1.12,1.8,x,3.45,postZ,boardMat);
+ box(.07,.48,.72,x+(side<0?.08:-.08),3.38,postZ,courtLine);
  const ring=new THREE.Mesh(new THREE.TorusGeometry(.48,.055,8,24),rimMat);
- ring.rotation.x=Math.PI/2;ring.position.set(x,3.02,postZ+(side<0?-.85:.85));scene.add(ring);
+ ring.rotation.y=Math.PI/2;ring.position.set(x+(side<0?.85:-.85),3.02,postZ);scene.add(ring);
 }
 // Low perimeter fence around the basketball court, with regular metal uprights.
 for(const z of [courtZ-courtD/2-1.8,courtZ+courtD/2+1.8]){
