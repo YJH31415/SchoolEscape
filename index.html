@@ -46,8 +46,8 @@ import * as THREE from 'three';
 
 const mount=document.querySelector('#game');
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x9bb7d0);
-scene.fog=new THREE.FogExp2(0x9a9aa0,0.0027);
+scene.background=new THREE.Color(0x9b7180);
+scene.fog=new THREE.FogExp2(0x9b7880,0.00235);
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,700);
 camera.position.set(26,1.7,45.033);
 const renderer=new THREE.WebGLRenderer({antialias:true});
@@ -60,8 +60,8 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.12;
 mount.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0x8498bd,0x493b3b,0.72));
-const sun=new THREE.DirectionalLight(0xffb36b,2.15);
+scene.add(new THREE.HemisphereLight(0xb18ba0,0x44313a,0.82));
+const sun=new THREE.DirectionalLight(0xff9a60,1.85);
 sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);
 sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;
@@ -773,7 +773,7 @@ scene.add(worldGroup);
 // North is 0°, east 90°, south 180°, west 270° (clockwise from north).
 // A low western sun gives the reference-inspired late-sunset lighting.
 const SUN_AZIMUTH=270;
-const SUN_ELEVATION=6;
+const SUN_ELEVATION=2.8;
 function bearingElevationToVector(bearing,elevation,distance=120){
  const az=THREE.MathUtils.degToRad(bearing),el=THREE.MathUtils.degToRad(elevation);
  return new THREE.Vector3(
@@ -793,13 +793,13 @@ const sky=new Sky();
 sky.scale.setScalar(450000);
 scene.add(sky);
 const skyUniforms=sky.material.uniforms;
-skyUniforms.turbidity.value=8.2;
-skyUniforms.rayleigh.value=2.1;
-skyUniforms.mieCoefficient.value=0.006;
-skyUniforms.mieDirectionalG.value=0.82;
+skyUniforms.turbidity.value=10.5;
+skyUniforms.rayleigh.value=2.7;
+skyUniforms.mieCoefficient.value=0.009;
+skyUniforms.mieDirectionalG.value=0.84;
 skyUniforms.sunPosition.value.copy(sunVector.clone().normalize());
 
-// A procedural sun disc and restrained halo reinforce the low western sun.
+// A procedural sun disc and layered horizon glow reinforce the low western sunset.
 const sunDisc=new THREE.Mesh(
  new THREE.SphereGeometry(2.6,32,24),
  new THREE.MeshBasicMaterial({color:0xffc47e,toneMapped:false})
@@ -810,7 +810,21 @@ const sunHalo=new THREE.Sprite(new THREE.SpriteMaterial({
  color:0xffa65c,transparent:true,opacity:.22,depthWrite:false,blending:THREE.AdditiveBlending
 }));
 sunHalo.position.copy(sunDisc.position);
-sunHalo.scale.set(48,48,1);scene.add(sunHalo);
+sunHalo.scale.set(64,64,1);scene.add(sunHalo);
+// Wide orange-pink atmospheric glow sits along the western horizon.
+const horizonCanvas=document.createElement('canvas');horizonCanvas.width=512;horizonCanvas.height=256;
+const hctx=horizonCanvas.getContext('2d');
+const horizonGradient=hctx.createRadialGradient(256,128,8,256,128,245);
+horizonGradient.addColorStop(0,'rgba(255,174,112,0.72)');
+horizonGradient.addColorStop(.28,'rgba(239,119,105,0.42)');
+horizonGradient.addColorStop(.62,'rgba(164,103,132,0.17)');
+horizonGradient.addColorStop(1,'rgba(100,105,145,0)');
+hctx.fillStyle=horizonGradient;hctx.fillRect(0,0,512,256);
+const horizonTexture=new THREE.CanvasTexture(horizonCanvas);
+const horizonGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:horizonTexture,transparent:true,opacity:.78,depthWrite:false,blending:THREE.AdditiveBlending}));
+const horizonDirection=bearingElevationToVector(SUN_AZIMUTH,0,250);
+horizonGlow.position.set(horizonDirection.x,17,horizonDirection.z);
+horizonGlow.scale.set(250,105,1);scene.add(horizonGlow);
 
 // Soft procedural cloud sprites: several translucent cloud banks at different depths.
 function makeCloudTexture(){
@@ -831,9 +845,10 @@ function makeCloudTexture(){
 }
 const cloudTexture=makeCloudTexture();
 const cloudMaterial=new THREE.SpriteMaterial({
- map:cloudTexture,color:0xd7b7b0,transparent:true,opacity:.78,
+ map:cloudTexture,color:0xc98e91,transparent:true,opacity:.82,
  depthWrite:false,blending:THREE.NormalBlending
 });
+const sunsetClouds=[];
 for(let i=0;i<24;i++){
  const cloud=new THREE.Sprite(cloudMaterial.clone());
  const angle=(i/24)*Math.PI*2+Math.random()*.2;
@@ -841,14 +856,14 @@ for(let i=0;i<24;i++){
  cloud.position.set(Math.cos(angle)*radius,24+Math.random()*52,Math.sin(angle)*radius);
  const scale=65+Math.random()*95;
  cloud.scale.set(scale,scale*.38,1);
- cloud.material.opacity=.38+Math.random()*.35;
- scene.add(cloud);
+ cloud.material.opacity=.42+Math.random()*.32;
+ scene.add(cloud);sunsetClouds.push({sprite:cloud,speed:.45+Math.random()*.45,phase:Math.random()*Math.PI*2});
 }
 
 // Dusk color grading and atmospheric distance fade.
-scene.background=new THREE.Color(0x65718c);
-scene.fog=new THREE.FogExp2(0x81717a,0.00155);
-renderer.toneMappingExposure=0.92;
+scene.background=new THREE.Color(0x5b536f);
+scene.fog=new THREE.FogExp2(0x92717e,0.00185);
+renderer.toneMappingExposure=0.88;
 
 // Player look + keyboard / touch controls
 let yaw=THREE.MathUtils.degToRad(30),pitch=0,locked=false,playMode=null,quiet=false,stickX=0,stickY=0;
@@ -931,6 +946,10 @@ function animate(){
  camera.position.y=1.7+stairHeight(campusPos.x,campusPos.z);
  // Wind animation: each leaf cluster sways subtly with a slightly different phase.
  const windTime=clock.elapsedTime;
+ for(const cloud of sunsetClouds){
+  cloud.sprite.position.x+=cloud.speed*dt;
+  if(cloud.sprite.position.x>340)cloud.sprite.position.x=-340;
+ }
  for(const foliage of animatedFoliage){
   const mesh=foliage.mesh,mat4=new THREE.Matrix4(),base=new THREE.Matrix4(),rot=new THREE.Matrix4();
   const pivot=new THREE.Vector3(),q=new THREE.Quaternion(),scale=new THREE.Vector3();
