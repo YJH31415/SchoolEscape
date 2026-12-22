@@ -16,7 +16,15 @@
   #panel p{color:#d5d9e2;line-height:1.6}
   button{border:0;border-radius:10px;padding:12px 22px;background:#e8a85b;color:#21170c;font-weight:800;font-size:15px;cursor:pointer}
   #crosshair{position:fixed;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#fff9;transform:translate(-50%,-50%);z-index:1;pointer-events:none}
-  @media(max-width:700px){#help{max-width:220px}}
+  #platforms{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+  #platforms button{min-width:135px}
+  #mobileControls{display:none;position:fixed;inset:0;z-index:2;pointer-events:none;touch-action:none}
+  #stickBase{position:absolute;left:24px;bottom:26px;width:132px;height:132px;border-radius:50%;background:#ffffff25;border:2px solid #ffffff80;pointer-events:auto;touch-action:none}
+  #stickKnob{position:absolute;left:39px;top:39px;width:54px;height:54px;border-radius:50%;background:#ffffffa8;border:2px solid #fff;box-shadow:0 3px 12px #0005;transform:translate(0,0)}
+  .touchBtn{position:absolute;right:25px;bottom:42px;min-width:82px;min-height:58px;padding:10px;background:#142235bb;color:white;border:1px solid #ffffff80;pointer-events:auto;touch-action:none}
+  #quietBtn{right:25px;bottom:112px}
+  #lookHint{position:absolute;right:18px;top:50%;color:#fff9;font-size:11px;text-shadow:0 1px 4px #000}
+  @media(max-width:700px){#help{max-width:220px}#hud{font-size:11px;left:8px;top:8px;padding:8px 10px}#crosshair{display:none}}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
@@ -24,9 +32,15 @@
 </head>
 <body>
 <div id="game"></div>
-<div id="hud"><div id="title">SCHOOL ESCAPE</div><div>학교 외관 · 3D 프로토타입</div><div id="help">클릭 후 WASD / 방향키 이동 · 마우스로 시점 회전 · ESC로 해제</div></div>
+<div id="hud"><div id="title">SCHOOL ESCAPE</div><div>학교 외관 · 3D 프로토타입</div><div id="help">PC: WASD/방향키 이동 · Shift 달리기 · 마우스 시점</div></div>
 <div id="crosshair"></div>
-<div id="start"><div id="panel"><h1>SCHOOL ESCAPE</h1><p>사진을 참고해 만든 학교 외관 초기 모델입니다.<br>시작을 누르고 운동장과 본관 주변을 둘러보세요.</p><button id="startBtn">탐험 시작</button></div></div>
+<div id="mobileControls">
+  <div id="stickBase"><div id="stickKnob"></div></div>
+  <button class="touchBtn" id="runBtn">달리기</button>
+  <button class="touchBtn" id="quietBtn">조용히 걷기</button>
+  <div id="lookHint">오른쪽 화면을 드래그해 시점 회전</div>
+</div>
+<div id="start"><div id="panel"><h1>SCHOOL ESCAPE</h1><p>게임 모드를 선택하세요.<br>PC는 키보드와 마우스, 모바일은 터치 조이스틱으로 플레이합니다.</p><div id="platforms"><button id="pcBtn">PC 버전</button><button id="mobileBtn">모바일 버전</button></div></div></div>
 <script type="module">
 import * as THREE from 'three';
 
@@ -174,16 +188,55 @@ const sky=new THREE.Mesh(skyGeo,skyMat);scene.add(sky);
 const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(4,16,12),new THREE.MeshBasicMaterial({color:0xffc27b}));
 sunDisc.position.set(-95,28,-100);scene.add(sunDisc);
 
-// Player look + movement
-let yaw=0,pitch=0,locked=false;
+// Player look + keyboard / touch controls
+let yaw=0,pitch=0,locked=false,playMode=null,quiet=false,stickX=0,stickY=0;
 const keys={};
 const start=document.querySelector('#start');
-document.querySelector('#startBtn').addEventListener('click',()=>{start.style.display='none';renderer.domElement.requestPointerLock?.();});
+const mobileUI=document.querySelector('#mobileControls');
+const stickBase=document.querySelector('#stickBase');
+const stickKnob=document.querySelector('#stickKnob');
+const runBtn=document.querySelector('#runBtn');
+const quietBtn=document.querySelector('#quietBtn');
+let sprintTouch=false,stickPointer=null,lookPointer=null,lastLookX=0,lastLookY=0;
+function begin(mode){
+ playMode=mode;start.style.display='none';
+ document.querySelector('#help').textContent=mode==='pc'
+  ?'WASD / 방향키 이동 · Shift 달리기 · 마우스 드래그 또는 클릭 후 시점 회전'
+  :'왼쪽 조이스틱 이동 · 오른쪽 드래그 시점 회전 · 버튼으로 달리기/조용히 걷기';
+ if(mode==='mobile'){mobileUI.style.display='block';document.body.style.touchAction='none';}
+ else {renderer.domElement.requestPointerLock?.();}
+}
+document.querySelector('#pcBtn').addEventListener('click',()=>begin('pc'));
+document.querySelector('#mobileBtn').addEventListener('click',()=>begin('mobile'));
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;});
-document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;pitch=Math.max(-1.15,Math.min(1.15,pitch));});
+document.addEventListener('mousemove',e=>{if(playMode!=='pc'||!locked)return;yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;pitch=Math.max(-1.15,Math.min(1.15,pitch));});
 addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();});
 addEventListener('keyup',e=>keys[e.code]=false);
-renderer.domElement.addEventListener('click',()=>{if(start.style.display==='none'&&!locked)renderer.domElement.requestPointerLock?.();});
+renderer.domElement.addEventListener('click',()=>{if(playMode==='pc'&&!locked)renderer.domElement.requestPointerLock?.();});
+
+// Analog joystick: direction comes from the stick vector; distance controls speed.
+function updateStick(e){
+ const r=stickBase.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ let dx=e.clientX-cx,dy=e.clientY-cy;
+ const max=48,len=Math.hypot(dx,dy);
+ if(len>max){dx=dx/len*max;dy=dy/len*max;}
+ stickX=dx/max;stickY=dy/max;
+ stickKnob.style.transform='translate('+dx+'px,'+dy+'px)';
+}
+stickBase.addEventListener('pointerdown',e=>{e.preventDefault();stickPointer=e.pointerId;stickBase.setPointerCapture(e.pointerId);updateStick(e);});
+stickBase.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)updateStick(e);});
+function releaseStick(e){if(e.pointerId!==stickPointer)return;stickPointer=null;stickX=0;stickY=0;stickKnob.style.transform='translate(0,0)';}
+stickBase.addEventListener('pointerup',releaseStick);stickBase.addEventListener('pointercancel',releaseStick);
+runBtn.addEventListener('pointerdown',e=>{e.preventDefault();sprintTouch=true;});
+runBtn.addEventListener('pointerup',()=>sprintTouch=false);runBtn.addEventListener('pointercancel',()=>sprintTouch=false);runBtn.addEventListener('pointerleave',()=>sprintTouch=false);
+quietBtn.addEventListener('click',()=>{quiet=!quiet;quietBtn.textContent=quiet?'조용히 걷기 ON':'조용히 걷기';quietBtn.style.background=quiet?'#39734dcc':'#142235bb';});
+
+// Drag the right-hand screen area to look around on touch devices.
+renderer.domElement.addEventListener('pointerdown',e=>{if(playMode!=='mobile'||e.clientX<innerWidth*.42)return;lookPointer=e.pointerId;lastLookX=e.clientX;lastLookY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);});
+renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==lookPointer)return;const dx=e.clientX-lastLookX,dy=e.clientY-lastLookY;lastLookX=e.clientX;lastLookY=e.clientY;yaw-=dx*.004;pitch-=dy*.003;pitch=Math.max(-1.15,Math.min(1.15,pitch));});
+function endLook(e){if(e.pointerId===lookPointer)lookPointer=null;}
+renderer.domElement.addEventListener('pointerup',endLook);renderer.domElement.addEventListener('pointercancel',endLook);
+
 const clock=new THREE.Clock();
 function animate(){
  requestAnimationFrame(animate);
@@ -191,11 +244,22 @@ function animate(){
  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
  const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
  const move=new THREE.Vector3();
- if(keys.KeyW||keys.ArrowUp)move.add(forward);
- if(keys.KeyS||keys.ArrowDown)move.sub(forward);
- if(keys.KeyD||keys.ArrowRight)move.add(right);
- if(keys.KeyA||keys.ArrowLeft)move.sub(right);
- if(move.lengthSq()>0){move.normalize().multiplyScalar((keys.ShiftLeft?10:5)*dt);camera.position.add(move);}
+ if(playMode==='mobile'){
+   move.addScaledVector(forward,-stickY);
+   move.addScaledVector(right,stickX);
+ }else{
+   if(keys.KeyW||keys.ArrowUp)move.add(forward);
+   if(keys.KeyS||keys.ArrowDown)move.sub(forward);
+   if(keys.KeyD||keys.ArrowRight)move.add(right);
+   if(keys.KeyA||keys.ArrowLeft)move.sub(right);
+ }
+ const magnitude=Math.min(1,move.length());
+ if(magnitude>0){
+   move.normalize();
+   const sprint=playMode==='mobile'?sprintTouch:!!(keys.ShiftLeft||keys.ShiftRight);
+   const speed=quiet?1.6:(sprint?10:5);
+   camera.position.addScaledVector(move,speed*magnitude*dt);
+ }
  camera.position.x=THREE.MathUtils.clamp(camera.position.x,-82,82);
  camera.position.z=THREE.MathUtils.clamp(camera.position.z,-75,82);
  camera.position.y=2.1;
