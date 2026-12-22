@@ -210,9 +210,11 @@ function terrainRamp(x,width,zTop,zBottom,yTop,yBottom,surface=concrete){
  const m=new THREE.Mesh(g,surface);m.receiveShadow=true;scene.add(m);
 }
 terrainRamp(-18,22,-23,-3,3.7,0,asphalt);
-// Two distinct access ramps connect the lower sports terrace to the elevated school zone.
+// Two side access ramps connect the lower sports terrace to the elevated school zone.
 terrainRamp(47,12,-18,12,3.6,0,asphalt);
 terrainRamp(-49,12,-18,12,3.6,0,asphalt);
+// A separate eastern ramp links the higher north parking terrace to the main-building level.
+terrainRamp(61,8,-66,-43,5.6,3.6,asphalt);
 // West-side hard court visible beside the football track in the aerial view.
 box(20,.16,31,-55,.12,12,mat(0x936c59));
 for(let i=0;i<4;i++) box(4,.018,30,-63+i*5.3,.215,12,
@@ -599,7 +601,9 @@ const wallColliders=[
  {minX:-39.5,maxX:39.5,minZ:-52.2,maxZ:-33.8}, // main school block
  {minX:-58.0,maxX:-38.0,minZ:-51.0,maxZ:-33.0}, // curved glass wing
  {minX:-13.8,maxX:7.8,minZ:-34.8,maxZ:-27.1}, // entrance lobby
- {minX:-40.0,maxX:-28.0,minZ:-49.0,maxZ:-35.0} // connector wing
+ {minX:-40.0,maxX:-28.0,minZ:-49.0,maxZ:-35.0}, // connector wing
+ {minX:41.0,maxX:55.0,minZ:-88.0,maxZ:-44.0}, // east annex
+ {minX:66.0,maxX:90.0,minZ:-82.0,maxZ:-42.0} // Yunhwa building
 ];
 const PLAYER_RADIUS=.58;
 function collidesAt(x,z){
