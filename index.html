@@ -760,7 +760,7 @@ function moveWithCollisions(dx,dz){
 // The local campus plan is rotated so its southward field axis points at bearing 150°.
 // Local +Z is campus-south; rotating it +30° around Y maps it to geographic bearing 150°.
 const CAMPUS_FIELD_BEARING=150;
-const WORLD_ROTATION=CAMPUS_FIELD_BEARING-180;
+const WORLD_ROTATION=180-CAMPUS_FIELD_BEARING;
 const worldGroup=new THREE.Group();
 for(const child of [...scene.children]){
  if(child.isLight) continue;
