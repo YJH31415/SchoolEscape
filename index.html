@@ -27,7 +27,7 @@
   @media(max-width:700px){#help{max-width:220px}#hud{font-size:11px;left:8px;top:8px;padding:8px 10px}#crosshair{display:none}}
 </style>
 <script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
 </script>
 </head>
 <body>
@@ -49,7 +49,7 @@ const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9bb7d0);
 scene.fog=new THREE.FogExp2(0x9a9aa0,0.0027);
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,700);
-camera.position.set(0,2.1,52);
+camera.position.set(26,1.7,45.033);
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
 renderer.setSize(innerWidth,innerHeight);
@@ -60,9 +60,9 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.12;
 mount.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xc9ddff,0x665344,2.0));
-const sun=new THREE.DirectionalLight(0xffd2a0,3.1);
-sun.position.set(-35,55,28);sun.castShadow=true;
+scene.add(new THREE.HemisphereLight(0x8498bd,0x493b3b,0.72));
+const sun=new THREE.DirectionalLight(0xffb36b,2.15);
+sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);
 sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;
 scene.add(sun);
@@ -733,30 +733,125 @@ function stairHeight(x,z){
  if(Math.abs(x)<57 && z>=-62 && z<=-29) return 3.6;
  return 0;
 }
+function worldToCampus(x,z){
+ const a=THREE.MathUtils.degToRad(WORLD_ROTATION),c=Math.cos(a),s=Math.sin(a);
+ return {x:x*c-z*s,z:x*s+z*c};
+}
+function campusToWorld(x,z){
+ const a=THREE.MathUtils.degToRad(WORLD_ROTATION),c=Math.cos(a),s=Math.sin(a);
+ return {x:x*c+z*s,z:-x*s+z*c};
+}
 function moveWithCollisions(dx,dz){
- const oldX=camera.position.x,oldZ=camera.position.z;
+ const local=worldToCampus(camera.position.x,camera.position.z);
  const tryMove=(x,z)=>{
   const h=stairHeight(x,z);
-  // Reject the candidate if the player's full vertical capsule overlaps any solid volume.
   return !collidesAt(x,z,h);
  };
- const nextX=THREE.MathUtils.clamp(oldX+dx,-112,112);
- const nextZ=THREE.MathUtils.clamp(oldZ+dz,-120,112);
- if(tryMove(nextX,oldZ)) camera.position.x=nextX;
- if(tryMove(camera.position.x,nextZ)) camera.position.z=nextZ;
- const h=stairHeight(camera.position.x,camera.position.z);
- camera.position.y=1.7+h;
+ let nextX=THREE.MathUtils.clamp(local.x+dx*Math.cos(THREE.MathUtils.degToRad(WORLD_ROTATION))-dz*Math.sin(THREE.MathUtils.degToRad(WORLD_ROTATION)),-112,112);
+ let nextZ=THREE.MathUtils.clamp(local.z+dx*Math.sin(THREE.MathUtils.degToRad(WORLD_ROTATION))+dz*Math.cos(THREE.MathUtils.degToRad(WORLD_ROTATION)),-120,150);
+ if(tryMove(nextX,local.z)) local.x=nextX;
+ if(tryMove(local.x,nextZ)) local.z=nextZ;
+ const world=campusToWorld(local.x,local.z);
+ camera.position.x=world.x;camera.position.z=world.z;
+ camera.position.y=1.7+stairHeight(local.x,local.z);
 }
 
-// Warm late-afternoon atmosphere
-const skyGeo=new THREE.SphereGeometry(450,24,16);
-const skyMat=new THREE.MeshBasicMaterial({color:0xc18b70,side:THREE.BackSide});
-const sky=new THREE.Mesh(skyGeo,skyMat);scene.add(sky);
-const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(4,16,12),new THREE.MeshBasicMaterial({color:0xffc27b}));
-sunDisc.position.set(-95,28,-100);scene.add(sunDisc);
+// --- Compass-aligned world and physically based twilight sky ---
+// The local campus plan is rotated so its southward field axis points at bearing 150°.
+// Local +Z is campus-south; rotating it +30° around Y maps it to geographic bearing 150°.
+const CAMPUS_FIELD_BEARING=150;
+const WORLD_ROTATION=CAMPUS_FIELD_BEARING-180;
+const worldGroup=new THREE.Group();
+for(const child of [...scene.children]){
+ if(child.isLight) continue;
+ scene.remove(child);
+ worldGroup.add(child);
+}
+worldGroup.rotation.y=THREE.MathUtils.degToRad(WORLD_ROTATION);
+scene.add(worldGroup);
+
+// North is 0°, east 90°, south 180°, west 270° (clockwise from north).
+// A low western sun gives the reference-inspired late-sunset lighting.
+const SUN_AZIMUTH=270;
+const SUN_ELEVATION=6;
+function bearingElevationToVector(bearing,elevation,distance=120){
+ const az=THREE.MathUtils.degToRad(bearing),el=THREE.MathUtils.degToRad(elevation);
+ return new THREE.Vector3(
+  distance*Math.cos(el)*Math.sin(az),
+  distance*Math.sin(el),
+  -distance*Math.cos(el)*Math.cos(az)
+ );
+}
+const sunVector=bearingElevationToVector(SUN_AZIMUTH,SUN_ELEVATION,120);
+sun.position.copy(sunVector);
+sun.target.position.set(0,0,0);
+scene.add(sun.target);
+
+// Three.js atmospheric scattering sky (Rayleigh + Mie scattering).
+const { Sky } = await import('three/addons/objects/Sky.js');
+const sky=new Sky();
+sky.scale.setScalar(450000);
+scene.add(sky);
+const skyUniforms=sky.material.uniforms;
+skyUniforms.turbidity.value=8.2;
+skyUniforms.rayleigh.value=2.1;
+skyUniforms.mieCoefficient.value=0.006;
+skyUniforms.mieDirectionalG.value=0.82;
+skyUniforms.sunPosition.value.copy(sunVector.clone().normalize());
+
+// A procedural sun disc and restrained halo reinforce the low western sun.
+const sunDisc=new THREE.Mesh(
+ new THREE.SphereGeometry(2.6,32,24),
+ new THREE.MeshBasicMaterial({color:0xffc47e,toneMapped:false})
+);
+sunDisc.position.copy(sunVector.clone().normalize().multiplyScalar(260));
+scene.add(sunDisc);
+const sunHalo=new THREE.Sprite(new THREE.SpriteMaterial({
+ color:0xffa65c,transparent:true,opacity:.22,depthWrite:false,blending:THREE.AdditiveBlending
+}));
+sunHalo.position.copy(sunDisc.position);
+sunHalo.scale.set(48,48,1);scene.add(sunHalo);
+
+// Soft procedural cloud sprites: several translucent cloud banks at different depths.
+function makeCloudTexture(){
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=256;
+ const ctx=canvas.getContext('2d');
+ ctx.clearRect(0,0,512,256);
+ for(let i=0;i<95;i++){
+  const x=20+Math.random()*472,y=35+Math.random()*165;
+  const rx=14+Math.random()*46,ry=8+Math.random()*22;
+  const grad=ctx.createRadialGradient(x,y,1,x,y,Math.max(rx,ry));
+  grad.addColorStop(0,'rgba(255,225,204,0.24)');
+  grad.addColorStop(.48,'rgba(220,190,184,0.13)');
+  grad.addColorStop(1,'rgba(100,110,135,0)');
+  ctx.fillStyle=grad;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();
+ }
+ const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
+ return tex;
+}
+const cloudTexture=makeCloudTexture();
+const cloudMaterial=new THREE.SpriteMaterial({
+ map:cloudTexture,color:0xd7b7b0,transparent:true,opacity:.78,
+ depthWrite:false,blending:THREE.NormalBlending
+});
+for(let i=0;i<24;i++){
+ const cloud=new THREE.Sprite(cloudMaterial.clone());
+ const angle=(i/24)*Math.PI*2+Math.random()*.2;
+ const radius=170+Math.random()*170;
+ cloud.position.set(Math.cos(angle)*radius,24+Math.random()*52,Math.sin(angle)*radius);
+ const scale=65+Math.random()*95;
+ cloud.scale.set(scale,scale*.38,1);
+ cloud.material.opacity=.38+Math.random()*.35;
+ scene.add(cloud);
+}
+
+// Dusk color grading and atmospheric distance fade.
+scene.background=new THREE.Color(0x65718c);
+scene.fog=new THREE.FogExp2(0x81717a,0.00155);
+renderer.toneMappingExposure=0.92;
 
 // Player look + keyboard / touch controls
-let yaw=0,pitch=0,locked=false,playMode=null,quiet=false,stickX=0,stickY=0;
+let yaw=THREE.MathUtils.degToRad(30),pitch=0,locked=false,playMode=null,quiet=false,stickX=0,stickY=0;
 const keys={};
 const start=document.querySelector('#start');
 const mobileUI=document.querySelector('#mobileControls');
@@ -832,7 +927,8 @@ function animate(){
  }
  camera.position.x=THREE.MathUtils.clamp(camera.position.x,-112,112);
  camera.position.z=THREE.MathUtils.clamp(camera.position.z,-120,112);
- camera.position.y=1.7+stairHeight(camera.position.x,camera.position.z);
+ const campusPos=worldToCampus(camera.position.x,camera.position.z);
+ camera.position.y=1.7+stairHeight(campusPos.x,campusPos.z);
  // Wind animation: each leaf cluster sways subtly with a slightly different phase.
  const windTime=clock.elapsedTime;
  for(const foliage of animatedFoliage){
