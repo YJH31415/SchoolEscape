@@ -319,9 +319,9 @@ for(const side of [-1,1]){
  // Each stair starts inside the podium footprint and descends toward the field.
  for(let step=0;step<3;step++){
   const h=(3-step)*.70/3;
-  const z=podiumBackZ+1.05+step*1.35;
-  box(2.75,h,1.35,side*4.15,standDeckTop+h/2,z,concrete);
-  box(2.75,.055,1.30,side*4.15,standDeckTop+h-.012,z,mat(0xc5c5bf));
+  const z=podiumBackZ+1.20+step*2.40;
+  box(2.75,h,2.40,side*4.15,standDeckTop+h/2,z,concrete);
+  box(2.75,.055,2.35,side*4.15,standDeckTop+h-.012,z,mat(0xc5c5bf));
  }
  box(.16,.95,5.9,side*6.32,podiumTop+.43,-22.55,trim);
  for(let post=0;post<4;post++) box(.10,.85,.10,side*6.32,podiumTop+.38,-24.8+post*1.45,mat(0xb8b9b4));
