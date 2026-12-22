@@ -289,95 +289,76 @@ function addTrackLane(halfW,halfD,radius,y){
 }
 for(let lane=0;lane<6;lane++) addTrackLane(61-lane*1.75,44-lane*1.75,13-lane*.35,.145);
 
-// --- Blue outdoor basketball court beyond the far end of the football pitch ---
-// Keep a visible strip of ground between the track and court, as in the aerial photo.
+// --- Irregular blue basketball court beyond the far end of the football pitch ---
+// The aerial reference shows a skewed, clipped site boundary rather than a perfect rectangle.
 const courtX=0,courtZ=78,courtW=43,courtD=25;
 const courtBlue=mat(0x287eae),courtLine=mat(0xf0f1e9),courtFrame=mat(0x30383b);
-box(53,.18,34,courtX,.10,courtZ,mat(0x8c6654)); // surrounding paved apron
-box(courtW,.14,courtD,courtX,.22,courtZ,courtBlue);
+const courtVertices=[
+ [-22,-11.8],[-15,-13.0],[17,-12.1],[22,-8.2],
+ [20.8,8.8],[15.5,12.4],[-17.5,11.8],[-23,6.5]
+];
+const courtShape=new THREE.Shape();
+courtShape.moveTo(courtVertices[0][0],courtVertices[0][1]);
+for(let i=1;i<courtVertices.length;i++) courtShape.lineTo(courtVertices[i][0],courtVertices[i][1]);
+courtShape.closePath();
+const courtGeo=new THREE.ShapeGeometry(courtShape,2);
+const courtSurface=new THREE.Mesh(courtGeo,new THREE.MeshStandardMaterial({color:0x287eae,roughness:.92,side:THREE.DoubleSide}));
+courtSurface.rotation.x=-Math.PI/2;
+courtSurface.position.set(courtX,.23,courtZ);
+scene.add(courtSurface);
+// Angled paved apron and an outline that follows every corner of the real site footprint.
+const apronShape=new THREE.Shape();
+apronShape.moveTo(-26,-15.5);apronShape.lineTo(-17,-17);apronShape.lineTo(20,-15.8);
+apronShape.lineTo(26,-9.5);apronShape.lineTo(24,11);apronShape.lineTo(17,15.5);
+apronShape.lineTo(-20,15);apronShape.lineTo(-27,8);apronShape.closePath();
+const apron=new THREE.Mesh(new THREE.ShapeGeometry(apronShape,2),mat(0x8c6654));
+apron.rotation.x=-Math.PI/2;apron.position.set(courtX,.12,courtZ);scene.add(apron);
+// Re-add the blue playing surface above the apron.
+courtSurface.position.y=.24;
 function courtMark(x1,z1,x2,z2){
- line([[x1,.31,z1],[x2,.31,z2]],0xf1f2eb,.075);
+ line([[x1,.34,z1],[x2,.34,z2]],0xf1f2eb,.075);
 }
-const cx1=-courtW/2+1.2,cx2=courtW/2-1.2;
-const cz1=courtZ-courtD/2+1.2,cz2=courtZ+courtD/2-1.2;
-courtMark(cx1,cz1,cx2,cz1);courtMark(cx1,cz2,cx2,cz2);
-courtMark(cx1,cz1,cx1,cz2);courtMark(cx2,cz1,cx2,cz2);
-courtMark(0,cz1,0,cz2);
+// Internal court lines are slightly skewed to follow the angled outer boundary.
+const cLeft=-19,cRight=19,cNear=courtZ-10.5,cFar=courtZ+10.0;
+courtMark(cLeft,cNear,cRight,cNear);
+courtMark(cLeft,cFar,cRight,cFar);
+courtMark(cLeft,cNear+1,cLeft,cFar-1);
+courtMark(cRight,cNear+1,cRight,cFar-1);
+courtMark(0,cNear,0,cFar);
 for(const side of [-1,1]){
- const end=side<0?cx1:cx2,inner=side<0?cx1+7:cx2-7;
- courtMark(inner,courtZ-6.2,inner,courtZ+6.2);
- courtMark(end,courtZ-6.2,inner,courtZ-6.2);
- courtMark(end,courtZ+6.2,inner,courtZ+6.2);
- const arc=new THREE.Mesh(new THREE.TorusGeometry(6.2,.07,6,48,Math.PI),courtLine);
+ const end=side<0?cLeft:cRight,inner=side<0?cLeft+7:cRight-7;
+ courtMark(inner,courtZ-6.0,inner,courtZ+6.0);
+ courtMark(end,courtZ-6.0,inner,courtZ-6.0);
+ courtMark(end,courtZ+6.0,inner,courtZ+6.0);
+ const arc=new THREE.Mesh(new THREE.TorusGeometry(6,.07,6,48,Math.PI),courtLine);
  arc.rotation.x=Math.PI/2;arc.rotation.z=side<0?Math.PI/2:-Math.PI/2;
- arc.position.set(inner,.32,courtZ);scene.add(arc);
+ arc.position.set(inner,.35,courtZ);scene.add(arc);
 }
-// Two basketball goals with backboards, orange rims and support posts.
+// Goals at the short ends of the playable area.
 const rimMat=mat(0xe58b36),boardMat=new THREE.MeshStandardMaterial({color:0xe4edf0,transparent:true,opacity:.88});
 for(const side of [-1,1]){
- const x=side*(courtW/2-1.8),postZ=courtZ;
+ const x=side*20,postZ=courtZ;
  cylinder(.14,.18,3.25,x,1.85,postZ,courtFrame,scene,10);
  box(.10,1.12,1.8,x,3.45,postZ,boardMat);
  box(.07,.48,.72,x+(side<0?.08:-.08),3.38,postZ,courtLine);
  const ring=new THREE.Mesh(new THREE.TorusGeometry(.48,.055,8,24),rimMat);
  ring.rotation.y=Math.PI/2;ring.position.set(x+(side<0?.85:-.85),3.02,postZ);scene.add(ring);
 }
-// Low perimeter fence around the basketball court, with regular metal uprights.
-for(const z of [courtZ-courtD/2-1.8,courtZ+courtD/2+1.8]){
- box(courtW+8,.10,.10,0,2.0,z,courtFrame);
- for(let x=-25;x<=25;x+=2.5) box(.075,2.0,.075,x,1.0,z,courtFrame);
-}
-for(const x of [-courtW/2-2.2,courtW/2+2.2]){
- box(.10,.10,courtD+5,x,2.0,courtZ,courtFrame);
- for(let z=courtZ-courtD/2;z<=courtZ+courtD/2;z+=2.5) box(.075,2.0,.075,x,1.0,z,courtFrame);
-}
-// Clear gap and paved pedestrian connection between track and basketball court.
-box(34,.10,4,0,.08,59,asphalt);
-// --- Covered spectator stand along the school-side edge of the field ---
-box(88,.35,7.4,0,1.0,-18.8,mat(0x77766e));        // stand foundation
-for(let row=0;row<5;row++){
- box(84,.42,1.05,0,1.45+row*.48,-21.7+row*1.05,mat(row%2?0x77766e:0x918d83));
-}
-for(let x=-43;x<=43;x+=5.4){
- cylinder(.10,.13,4.5,x,3.2,-18.8,trim,scene,8);
-}
-box(89,.22,9.5,0,5.55,-20.4,trim);
-for(let i=0;i<36;i++){
- const x=-43.5+i*2.48;
- const strip=box(2.43,.13,9.35,x,5.72,-20.4,i%2?white:blue);
- strip.rotation.z=.012*Math.sin(i*.5);
-}
-// Metal railing in front of the seating.
-box(88,.12,.12,0,2.0,-15.2,trim);
-for(let x=-43;x<=43;x+=2.7) box(.07,1.0,.07,x,1.55,-15.2,trim);
-
-// --- Entry approach landscaping ---
- // Removed the misplaced long asphalt strip that crossed the sports-ground area.
-
-// Keep the sports field and its running track completely clear:
- // no decorative rocks, long posts, planter walls or shrubs along the field edge.
-const animatedFoliage=[];
-function pineTree(x,z,scale=1){
- const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);scene.add(g);
- const height=5.4+(Math.abs(Math.sin(x*3.1+z))*1.2);
- cylinder(.22,.42,height*.72,x*0,0,0,trunk,g,9).position.y=height*.36;
- // Distinct tiered, flattened evergreen crowns rather than round generic trees.
- for(let tier=0;tier<4;tier++){
-  const y=height*(.40+tier*.14),radius=(2.9-tier*.42);
-  const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1,2),pine);
-  crown.position.set(Math.sin(x+z)*.12,y,Math.cos(x-z)*.12);
-  crown.scale.set(radius,.62,radius*.82);crown.rotation.y=tier*.42;
-  crown.castShadow=true;crown.receiveShadow=true;g.add(crown);
+// Perimeter fence follows the irregular polygon instead of forming a rectangular cage.
+for(let i=0;i<courtVertices.length;i++){
+ const p1=courtVertices[i],p2=courtVertices[(i+1)%courtVertices.length];
+ const x1=p1[0],z1=courtZ+p1[1],x2=p2[0],z2=courtZ+p2[1];
+ const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz),angle=Math.atan2(dz,dx);
+ const mx=(x1+x2)/2,mz=(z1+z2)/2;
+ const rail=new THREE.Mesh(new THREE.BoxGeometry(len,.10,.10),courtFrame);
+ rail.position.set(mx,2.0,mz);rail.rotation.y=-angle;scene.add(rail);
+ const count=Math.max(2,Math.ceil(len/2.5));
+ for(let k=0;k<=count;k++){
+  const t=k/count;
+  box(.075,2.0,.075,x1+dx*t,1.0,z1+dz*t,courtFrame);
  }
- return g;
 }
-// Rows of carefully spaced pines echo the photographed drive and field perimeter.
-// Trees stay outside the marked sports ground and running track.
-for(let i=0;i<10;i++){
- pineTree(1+i*3.1,58+(i%2)*2,.9+(i%3)*.12);
-}
-for(let i=0;i<9;i++) pineTree(54+i*3.2,35+(i%2)*2,.85+(i%3)*.1);
-
+box(34,.10,4,0,.08,59,asphalt);
 // --- Distant urban skyline behind the basketball court ---
 // Multiple depth layers create the dense Korean apartment-city silhouette in reference photo 4.
 const cityFacade=[0x9da6aa,0xb7b9b4,0x858f96,0xc2c1b8,0x747f88].map(c=>mat(c));
@@ -424,18 +405,37 @@ for(let side of [-1,1]){
   apartmentBlock(x,z,10+(i%2)*3,11,h,i+1);
  }
 }
-// Low dark mountain ridge behind the buildings, matching the hazy horizon in the photo.
-function mountain(points,depth,color){
- const shape=new THREE.Shape();
- shape.moveTo(points[0][0],points[0][1]);
- for(let i=1;i<points.length;i++) shape.lineTo(points[i][0],points[i][1]);
- shape.lineTo(points[points.length-1][0],0);shape.lineTo(points[0][0],0);shape.closePath();
- const geo=new THREE.ShapeGeometry(shape);
- const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,roughness:1,side:THREE.DoubleSide}));
- mesh.rotation.y=Math.PI;mesh.position.set(0,0,depth);mesh.scale.set(1,1,1);scene.add(mesh);
+// Distant mountain range: overlapping ridgelines with uneven peaks and a hazy foothill layer.
+function mountainRidge(points,z,color,opacity=1){
+ const verts=[],indices=[];
+ for(let i=0;i<points.length;i++){
+  verts.push(points[i][0],points[i][1],z);
+  verts.push(points[i][0],-1,z);
+  if(i<points.length-1){
+   const k=i*2;
+   indices.push(k,k+1,k+2,k+1,k+3,k+2);
+  }
+ }
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));
+ geo.setIndex(indices);geo.computeVertexNormals();
+ const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,roughness:1,transparent:opacity<1,opacity,side:THREE.DoubleSide}));
+ scene.add(mesh);
 }
-mountain([[-180,12],[-150,23],[-126,18],[-98,37],[-75,26],[-42,42],[-10,25],[22,39],[54,22],[82,34],[110,18],[145,29],[180,12]],190,0x596b75);
-mountain([[-180,8],[-140,18],[-112,12],[-80,26],[-48,15],[-12,31],[25,17],[58,27],[91,13],[126,22],[155,14],[180,8]],178,0x71818a);
+mountainRidge([
+ [-220,9],[-195,17],[-174,14],[-153,28],[-137,22],[-119,35],[-101,24],
+ [-82,43],[-64,31],[-43,48],[-24,35],[-5,53],[15,38],[34,47],[53,30],
+ [75,42],[94,27],[116,38],[136,23],[158,31],[180,17],[205,24],[220,10]
+],196,0x53636e);
+mountainRidge([
+ [-220,7],[-190,13],[-168,11],[-145,19],[-124,15],[-101,25],[-78,18],
+ [-56,30],[-32,20],[-10,35],[14,23],[38,32],[61,20],[84,28],[108,17],
+ [132,24],[154,14],[178,20],[202,12],[220,8]
+],190,0x71808a,.92);
+mountainRidge([
+ [-220,5],[-184,10],[-151,8],[-121,14],[-91,9],[-60,18],[-30,11],
+ [0,22],[30,13],[60,19],[91,10],[121,16],[151,8],[184,13],[220,6]
+],184,0x89949a,.72);
 
 // Solid exterior collision volumes (world-space AABBs).
 // Player movement is resolved independently on X and Z for wall sliding.
