@@ -106,7 +106,36 @@ const dark=mat(0x26313a),glass=new THREE.MeshStandardMaterial({color:0x477b91,me
 const turf=new THREE.MeshStandardMaterial({color:0xffffff,map:grassMap,roughness:1});
 const white=mat(0xe5e4d8),blue=mat(0x277eae),stone=new THREE.MeshStandardMaterial({color:0xffffff,map:makeSurfaceTexture('#77766d',['#4e514d','#aaa397','#d0c8b7'],3500,256,'stone'),roughness:1});
 const pine=new THREE.MeshStandardMaterial({color:0x9ab58a,map:foliageMap,roughness:1});
-const trunk=mat(0x55402d),hedge=new THREE.MeshStandardMaterial({color:0x527b43,map:foliageMap,roughness:1});
+// Bark texture: layered vertical grain, shallow fissures and irregular knots.
+function makeBarkTexture(){
+ const size=512,canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+ const ctx=canvas.getContext('2d');
+ ctx.fillStyle='#59402b';ctx.fillRect(0,0,size,size);
+ for(let i=0;i<190;i++){
+  const x=Math.random()*size, bend=3+Math.random()*13;
+  ctx.beginPath();ctx.moveTo(x,0);ctx.bezierCurveTo(x+bend,150,x-bend,330,x+(Math.random()-.5)*12,size);
+  ctx.strokeStyle=['#261d17','#3b2a1d','#765337','#8a6543','#a07a52'][Math.floor(Math.random()*5)];
+  ctx.globalAlpha=.16+Math.random()*.34;ctx.lineWidth=.7+Math.random()*3.2;ctx.stroke();
+ }
+ for(let i=0;i<95;i++){
+  const x=Math.random()*size,y=Math.random()*size;
+  ctx.strokeStyle=Math.random()>.5?'#241a14':'#b18a5d';ctx.globalAlpha=.2+Math.random()*.3;
+  ctx.lineWidth=.7+Math.random()*1.4;ctx.beginPath();
+  ctx.moveTo(x,y);ctx.lineTo(x+(Math.random()-.5)*24,y+(Math.random()-.5)*7);ctx.stroke();
+ }
+ for(let i=0;i<14;i++){
+  const x=Math.random()*size,y=Math.random()*size,rx=3+Math.random()*7,ry=6+Math.random()*14;
+  ctx.globalAlpha=.28;ctx.fillStyle='#211811';ctx.beginPath();ctx.ellipse(x,y,rx,ry,Math.random()*.4,0,Math.PI*2);ctx.fill();
+  ctx.globalAlpha=.22;ctx.strokeStyle='#b18a62';ctx.lineWidth=1;ctx.stroke();
+ }
+ ctx.globalAlpha=1;
+ const t=new THREE.CanvasTexture(canvas);t.colorSpace=THREE.SRGBColorSpace;
+ t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,1.7);
+ t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;
+}
+const barkMap=makeBarkTexture();
+const trunk=new THREE.MeshStandardMaterial({color:0xffffff,map:barkMap,roughness:1});
+const hedge=new THREE.MeshStandardMaterial({color:0x527b43,map:foliageMap,roughness:1});
 function box(w,h,d,x,y,z,material, parent=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 function cylinder(rt,rb,h,x,y,z,material,parent=scene,segments=8){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,segments),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 function line(points,color=0xffffff,r=.045){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(12,points.length*4),r,6,false),mat(color));scene.add(mesh);return mesh;}
@@ -282,8 +311,17 @@ function organicWood(points,startRadius,endRadius,material,parent,seed=0){
 }
 function pineTree(x,z,scale=1){
  const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);scene.add(g);
- // The trunk is a single irregular, tapering piece of wood, not a cylinder.
- organicWood([[0,0,0],[.035,1.1,.015],[-.045,2.25,.035],[.025,3.45,.015],[-.035,4.65,-.025],[0,5.9,0]],.43,.055,trunk,g,x*.17+z);
+ // Give every tree its own silhouette: height, trunk lean, branch tiers and crown spread vary.
+ const seed=Math.abs(Math.sin(x*12.71+z*5.37))*1000;
+ const height=5.25+(seed%125)/100;
+ const leanX=(Math.sin(seed*1.7)-.5)*.34,leanZ=(Math.cos(seed*.9)-.5)*.28;
+ const tiers=4+Math.floor(seed%3),crownSpread=2.65+(seed%90)/100;
+ const trunkPoints=[];
+ for(let j=0;j<=6;j++){
+  const t=j/6;
+  trunkPoints.push([leanX*t*t+Math.sin(seed+t*8)*.045*t,height*t,leanZ*t*t+Math.cos(seed+t*7)*.035*t]);
+ }
+ organicWood(trunkPoints,.34+(seed%20)/100,.035,trunk,g,seed);
  const mobile=matchMedia('(max-width: 700px)').matches;
  const leafCount=mobile?1250:2300;
  const needleMat=new THREE.MeshStandardMaterial({
@@ -294,23 +332,24 @@ function pineTree(x,z,scale=1){
  const dummy=new THREE.Object3D();
  const leafColors=[0x183f28,0x245333,0x315f38,0x3e7040,0x527d45,0x6b8c4c,0x29472d];
  let index=0;
- for(let tier=0;tier<5;tier++){
-  const y=2.65+tier*.73,spread=3.05-tier*.43;
-  const branchCount=8+(tier%3);
+ for(let tier=0;tier<tiers;tier++){
+  const tierT=.38+tier/(tiers-1)*.55;
+  const y=height*tierT,spread=crownSpread*(1-tier/(tiers+1)*.58);
+  const branchCount=7+Math.floor((seed+tier*3)%4);
   for(let j=0;j<branchCount;j++){
    const a=j/branchCount*Math.PI*2+tier*.39;
-   const length=spread*(.82+Math.random()*.3);
+   const length=spread*(.68+Math.random()*.48);
    const bx=Math.cos(a),bz=Math.sin(a);
-   const droop=.18+Math.random()*.24;
+   const droop=.12+Math.random()*.38;
    // Uneven, gently arched limbs grow from the trunk and turn slightly downward.
    organicWood([
-    [bx*.12,y-.10,bz*.12],
-    [bx*length*.30,y+.16,bz*length*.30],
-    [bx*length*.64,y+.08-droop*.25,bz*length*.64],
-    [bx*length*.91,y-.20-droop,bz*length*.91]
+    [leanX*tierT*.7+bx*.12,y-.10,leanZ*tierT*.7+bz*.12],
+    [leanX*tierT*.7+bx*length*.30,y+.10+(Math.random()-.5)*.22,bz*length*.30+leanZ*tierT*.7],
+    [leanX*tierT*.7+bx*length*.64,y+.02-droop*.25,bz*length*.64+leanZ*tierT*.7],
+    [leanX*tierT*.7+bx*length*.91,y-.16-droop,bz*length*.91+leanZ*tierT*.7]
    ],.105,.012,trunk,g,tier*31+j);
    // Needles emerge in small, irregular bundles along each branch.
-   const perBranch=Math.ceil(leafCount/(5*branchCount));
+   const perBranch=Math.ceil(leafCount/(tiers*branchCount));
    for(let k=0;k<perBranch&&index<leafCount;k++){
     const t=.12+Math.random()*.88;
     const angle=a+(Math.random()-.5)*1.25;
