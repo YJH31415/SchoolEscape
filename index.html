@@ -354,7 +354,7 @@ const wallColliders=[
  {minX:-58.0,maxX:-38.0,minZ:-51.0,maxZ:-33.0}, // curved glass wing
  {minX:-13.8,maxX:7.8,minZ:-34.8,maxZ:-27.1}, // entrance lobby
  {minX:-40.0,maxX:-28.0,minZ:-49.0,maxZ:-35.0} // connector wing
-;
+];
 const PLAYER_RADIUS=.58;
 function collidesAt(x,z){
  return wallColliders.some(b=>x+PLAYER_RADIUS>b.minX&&x-PLAYER_RADIUS<b.maxX&&z+PLAYER_RADIUS>b.minZ&&z-PLAYER_RADIUS<b.maxZ);
