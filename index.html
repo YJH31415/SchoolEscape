@@ -217,14 +217,12 @@ terrainRamp(-49,12,-18,12,3.6,0,asphalt);
 box(20,.16,31,-55,.12,12,mat(0x936c59));
 for(let i=0;i<4;i++) box(4,.018,30,-63+i*5.3,.215,12,
  new THREE.MeshStandardMaterial({color:i%2?0x8a6855:0x9d7964,roughness:1}));
-// A sloping planted bank and retaining wall reproduce the steep street-facing edge in the panorama.
+// The steep landscaped hillside is placed beyond the far end of the sports complex,
+// not across the playing field. Its exact compass-side placement is an approximation
+// because the street panorama does not include a matching aerial landmark.
 const slopeMat=new THREE.MeshStandardMaterial({color:0x526d43,roughness:1});
-terrainRamp(0,32, -5, 28, 7.0, 3.6, slopeMat);
-box(120,5.2,1.2,0,2.6,29,stone);
-for(let i=0;i<34;i++){
- const x=-57+i*3.45;
- makeShrub(x,34+(i%3)*.7,.9+(i%4)*.16);
-}
+terrainRamp(0,120,105,135,6.0,0,slopeMat);
+box(120,5.2,1.2,0,2.6,104,stone);
 box(25,.14,4,-18,3.78,-24,concrete);
 
 // --- Main building: five storeys on the raised upper campus terrace ---
@@ -329,10 +327,7 @@ box(24,.3,40,78,5.55,-62,facadeTrim);
 // East perimeter road runs north-south beside the annex and Yunhwa building.
 box(7,.16,150,99,.10,-20,asphalt);
 for(let z=-91;z<54;z+=12) box(.12,.025,5,99,.20,z,parkingLine);
-// Green planted strip and tall boundary trees separate the campus from the road.
-for(let i=0;i<17;i++){
- makePineTree(91,-91+i*8.2,1.25+(i%3)*.18,i+17);
-}
+// Green planted strip is populated after the tree constructors are initialized.
 
 // --- Football field and athletics track: proportions based on aerial reference photo ---
 // Campus axis: school/covered stand is behind the north touchline (-Z).
@@ -588,6 +583,9 @@ function makeShrub(x,z,scale=1){
  [48,-4,1.35],[54,11,1.8],[60,28,2.0],[47,43,1.55],
  [27,48,1.25],[13,48,1.1],[-20,49,1.25]
 ].forEach((p,i)=>makePineTree(p[0],p[1],p[2],i));
+// Tall pines along the outer boundary and on the raised landscaped slope.
+for(let i=0;i<17;i++) makePineTree(91,-91+i*8.2,1.25+(i%3)*.18,i+17);
+for(let i=0;i<34;i++) makePineTree(-57+i*3.45,111+(i%3)*1.4,.9+(i%4)*.16,i+40);
 for(let i=0;i<18;i++){
  const x=25+i*1.85,z=38+Math.sin(i*.55)*2.2;
  makeShrub(x,z,.72+(i%4)*.12);
