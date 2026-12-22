@@ -298,7 +298,12 @@ const commandDeckY=4.62, standDeckY=4.62;
 box(15.5,.65,7.2,0,commandDeckY,-22.0,concrete);
 box(14.8,.16,6.7,0,commandDeckY+.40,-22.0,mat(0x777d7b));
 // Simple front fascia beneath the platform.
-box(16.0,2.0,.8,0,3.25,-17.9,concrete);
+// Continuous retaining plinth from the lower sports terrace up to the stand deck:
+ // the command platform and spectator banks are physically supported, not floating.
+box(16.0,4.45,.8,0,2.32,-17.9,concrete);
+for(const x of [-48,-10,10,48]){
+ box(.7,4.35,7.8,x,2.25,-22.0,concrete);
+}
 
 // Left and right spectator stands. Both decks are level with the command platform.
 for(const side of [-1,1]){
@@ -399,7 +404,21 @@ const zN=fieldCenterZ-fieldHalfD,zS=fieldCenterZ+fieldHalfD;
 const xL=-fieldHalfW,xR=fieldHalfW;
 
 // Full red track apron, with a clearly inset rectangular turf pitch.
-box(trackHalfW*2,.22,trackHalfD*2,0,.015,fieldCenterZ,mat(0x98594b));
+// Rounded athletics-track ring with a true turf opening (no rectangular red slab or grass bleed).
+function roundedRectPath(hw,hd,r){
+ const s=new THREE.Shape();
+ s.moveTo(-hw+r,-hd);s.lineTo(hw-r,-hd);s.quadraticCurveTo(hw,-hd,hw,-hd+r);
+ s.lineTo(hw,hd-r);s.quadraticCurveTo(hw,hd,hw-r,hd);
+ s.lineTo(-hw+r,hd);s.quadraticCurveTo(-hw,hd,-hw,hd-r);
+ s.lineTo(-hw,-hd+r);s.quadraticCurveTo(-hw,-hd,-hw+r,-hd);
+ return s;
+}
+const trackShape=roundedRectPath(trackHalfW,trackHalfD,13);
+const turfHole=roundedRectPath(fieldHalfW,fieldHalfD,5);
+turfHole.getPoints(48).reverse();
+trackShape.holes.push(turfHole);
+const trackSurface=new THREE.Mesh(new THREE.ShapeGeometry(trackShape,12),new THREE.MeshStandardMaterial({color:0x98594b,roughness:.96,side:THREE.DoubleSide}));
+trackSurface.rotation.x=-Math.PI/2;trackSurface.position.set(0,.14,fieldCenterZ);trackSurface.receiveShadow=true;scene.add(trackSurface);
 box(fieldW,.12,fieldD,0,.19,fieldCenterZ,turf);
 // Alternating broad turf mowing bands run the full length of the pitch.
 for(let i=0;i<12;i++){
@@ -446,10 +465,13 @@ for(let lane=0;lane<6;lane++) addTrackLane(61-lane*1.75,44-lane*1.75,13-lane*.35
 
 // --- Blue basketball area: attached to the south edge of the athletics track ---
 // A compact blue rectangular pad sits immediately beyond the track, aligned to its edge.
-const courtX=24,courtZ=83,courtW=48,courtD=20;
+const courtX=30,courtZ=91,courtW=39,courtD=21;
 const courtBlue=new THREE.MeshStandardMaterial({color:0x347fa9,roughness:.94});
 const courtLine=mat(0xf0f1e9),courtFrame=mat(0x30383b);
-box(courtW,.18,courtD,courtX,.12,courtZ,courtBlue);
+// Rounded-corner court slab, placed to the southeast of the track as in the aerial photo.
+const courtShape=roundedRectPath(courtW/2,courtD/2,2.1);
+const courtSurface=new THREE.Mesh(new THREE.ShapeGeometry(courtShape,8),courtBlue);
+courtSurface.rotation.x=-Math.PI/2;courtSurface.position.set(courtX,.20,courtZ);courtSurface.receiveShadow=true;scene.add(courtSurface);
 const courtLeft=courtX-courtW/2,courtRight=courtX+courtW/2;
 const courtNear=courtZ-courtD/2,courtFar=courtZ+courtD/2;
 function courtMark(x1,z1,x2,z2){line([[x1,.235,z1],[x2,.235,z2]],0xf1f2eb,.07);}
@@ -598,13 +620,9 @@ function makeShrub(x,z,scale=1){
 // Tall pines along the outer boundary and on the raised landscaped slope.
 for(let i=0;i<17;i++) makePineTree(91,-91+i*8.2,1.25+(i%3)*.18,i+17);
 for(let i=0;i<34;i++) makePineTree(-57+i*3.45,111+(i%3)*1.4,.9+(i%4)*.16,i+40);
-// Shrubs remain beyond the east track boundary; keep the playing surface completely clear.
-for(let i=0;i<10;i++){
- const x=66+i*1.1,z=20+Math.sin(i*.55)*2.2;
- makeShrub(x,z,.72+(i%4)*.12);
-}
-// Low ornamental bushes remain beside the approach road, clear of the field.
-for(let i=0;i<8;i++)makeShrub(4+i*2.7,-8+(i%2)*1.5,.65+(i%3)*.12);
+// Keep the complete athletics track, football pitch and basketball court free of landscaping.
+ // Shrubs are restricted to the outer north approach, well clear of sports surfaces.
+ for(let i=0;i<7;i++)makeShrub(-76+i*2.4,-12+(i%2)*1.2,.62+(i%3)*.1);
 
 // Solid exterior collision volumes (world-space AABBs).
 // Player movement is resolved independently on X and Z for wall sliding.
@@ -618,13 +636,39 @@ const wallColliders=[
 ];
 const PLAYER_RADIUS=.58;
 function collidesAt(x,z){
- return wallColliders.some(b=>x+PLAYER_RADIUS>b.minX&&x-PLAYER_RADIUS<b.maxX&&z+PLAYER_RADIUS>b.minZ&&z-PLAYER_RADIUS<b.maxZ);
+ return wallColliders.some(b=>
+  x+PLAYER_RADIUS>b.minX && x-PLAYER_RADIUS<b.maxX &&
+  z+PLAYER_RADIUS>b.minZ && z-PLAYER_RADIUS<b.maxZ
+ );
+}
+// Height field for the two actual access stair runs. Each step advances one riser;
+// walking up or down changes the camera's foot elevation instead of acting like a wall.
+function stairHeight(x,z){
+ // Rear stairs on both spectator banks: low end faces the field (+Z), high end faces the school (-Z).
+ for(const side of [-1,1]){
+  const sx=side*29;
+  if(Math.abs(x-sx)<3.0 && z>=-30.8 && z<=-26.4){
+   const t=THREE.MathUtils.clamp((-z-26.4)/4.4,0,1);
+   return Math.round(t*5)*.88;
+  }
+ }
+ // Small two-riser connectors between command platform and the two stand decks.
+ for(const side of [-1,1]){
+  if(Math.abs(z+22.0)<.9 && Math.abs(x)>7.8 && Math.abs(x)<12.2){
+   const t=THREE.MathUtils.clamp((Math.abs(x)-7.8)/4.4,0,1);
+   return Math.round(t*2)*.44;
+  }
+ }
+ return 0;
 }
 function moveWithCollisions(dx,dz){
- const nextX=THREE.MathUtils.clamp(camera.position.x+dx,-112,112);
- const nextZ=THREE.MathUtils.clamp(camera.position.z+dz,-120,112);
- if(!collidesAt(nextX,camera.position.z))camera.position.x=nextX;
+ const oldX=camera.position.x,oldZ=camera.position.z;
+ const nextX=THREE.MathUtils.clamp(oldX+dx,-112,112);
+ const nextZ=THREE.MathUtils.clamp(oldZ+dz,-120,112);
+ if(!collidesAt(nextX,oldZ))camera.position.x=nextX;
  if(!collidesAt(camera.position.x,nextZ))camera.position.z=nextZ;
+ const h=stairHeight(camera.position.x,camera.position.z);
+ camera.position.y=1.7+h;
 }
 
 // Warm late-afternoon atmosphere
@@ -711,7 +755,7 @@ function animate(){
  }
  camera.position.x=THREE.MathUtils.clamp(camera.position.x,-112,112);
  camera.position.z=THREE.MathUtils.clamp(camera.position.z,-120,112);
- camera.position.y=2.1;
+ camera.position.y=1.7+stairHeight(camera.position.x,camera.position.z);
  // Wind animation: each leaf cluster sways subtly with a slightly different phase.
  const windTime=clock.elapsedTime;
  for(const foliage of animatedFoliage){
