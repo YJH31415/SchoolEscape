@@ -68,7 +68,45 @@ sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=10
 scene.add(sun);
 
 const mat=(color,roughness=.85,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
-const asphalt=mat(0x34383a), concrete=mat(0xb8b8b2), brick=mat(0x806b69), pale=mat(0xb8c0c2), dark=mat(0x26313a), glass=new THREE.MeshStandardMaterial({color:0x477b91,metalness:.35,roughness:.22}), trim=mat(0x4b5054), turf=mat(0x326b42), white=mat(0xe5e4d8), blue=mat(0x277eae), stone=mat(0x77766d), pine=mat(0x244a32), trunk=mat(0x55402d), hedge=mat(0x315a36);
+// Procedural, locally generated surface maps: no external image assets or extra requests.
+function makeSurfaceTexture(base, flecks, count=9000, size=512, mode='noise'){
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+ const ctx=canvas.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,size,size);
+ for(let i=0;i<count;i++){
+  const x=Math.random()*size,y=Math.random()*size;
+  if(mode==='grass'){
+   ctx.strokeStyle=flecks[Math.floor(Math.random()*flecks.length)];
+   ctx.lineWidth=.5+Math.random()*1.4;ctx.globalAlpha=.28+Math.random()*.55;
+   ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(Math.random()-.5)*2,y-2-Math.random()*8);ctx.stroke();
+  }else{
+   ctx.fillStyle=flecks[Math.floor(Math.random()*flecks.length)];
+   ctx.globalAlpha=.08+Math.random()*.22;const r=mode==='stone'?1+Math.random()*5:1+Math.random()*2.5;
+   ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  }
+ }
+ ctx.globalAlpha=1;
+ const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+ texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.anisotropy=renderer.capabilities.getMaxAnisotropy();
+ return texture;
+}
+const grassMap=makeSurfaceTexture('#397447',['#183f2a','#5c9651','#8aaa55','#244d32','#c0b86a'],18000,512,'grass');
+grassMap.repeat.set(9,6);
+const asphaltMap=makeSurfaceTexture('#414345',['#17191b','#777674','#a09b8d'],13000);
+asphaltMap.repeat.set(5,18);
+const concreteMap=makeSurfaceTexture('#b7b5ae',['#777a79','#e2ded2','#8d8982'],7000);
+concreteMap.repeat.set(3,2);
+const brickMap=makeSurfaceTexture('#806b69',['#594a49','#aa8980','#c0a29a'],6500);
+brickMap.repeat.set(3,2);
+const foliageMap=makeSurfaceTexture('#315b38',['#1c4029','#527a3e','#78934b','#203c29'],5000);
+const asphalt=new THREE.MeshStandardMaterial({color:0xffffff,map:asphaltMap,roughness:.96});
+const concrete=new THREE.MeshStandardMaterial({color:0xffffff,map:concreteMap,roughness:.92});
+const brick=new THREE.MeshStandardMaterial({color:0xffffff,map:brickMap,roughness:.88});
+const pale=new THREE.MeshStandardMaterial({color:0xffffff,map:concreteMap,roughness:.9});
+const dark=mat(0x26313a),glass=new THREE.MeshStandardMaterial({color:0x477b91,metalness:.25,roughness:.18}),trim=mat(0x4b5054);
+const turf=new THREE.MeshStandardMaterial({color:0xffffff,map:grassMap,roughness:1});
+const white=mat(0xe5e4d8),blue=mat(0x277eae),stone=new THREE.MeshStandardMaterial({color:0xffffff,map:makeSurfaceTexture('#77766d',['#4e514d','#aaa397','#d0c8b7'],3500,256,'stone'),roughness:1});
+const pine=new THREE.MeshStandardMaterial({color:0x9ab58a,map:foliageMap,roughness:1});
+const trunk=mat(0x55402d),hedge=new THREE.MeshStandardMaterial({color:0x527b43,map:foliageMap,roughness:1});
 function box(w,h,d,x,y,z,material, parent=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 function cylinder(rt,rb,h,x,y,z,material,parent=scene,segments=8){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,segments),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 function line(points,color=0xffffff,r=.045){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(12,points.length*4),r,6,false),mat(color));scene.add(mesh);return mesh;}
@@ -149,15 +187,32 @@ for(let i=0;i<17;i++){
  const x=17+i*2.15,z=38+Math.sin(i*.45)*2;
  const s=.65+(i%3)*.16;
  const b=box(1.8*s,1.1*s,1.1*s,x,.5,z,stone);b.rotation.y=i*.4;
- const bush=new THREE.Mesh(new THREE.IcosahedronGeometry(1.5*s,1),hedge);bush.position.set(x,.9*s+1,z);bush.scale.set(1.35, .8, .85);bush.castShadow=true;scene.add(bush);
+ for(let k=0;k<4;k++){
+  const bush=new THREE.Mesh(new THREE.IcosahedronGeometry(1.0*s,2),hedge);
+  bush.position.set(x+(k-1.5)*.48,.8*s+1+(k%2)*.18,z+Math.sin(k*2)*.25);
+  bush.scale.set(1.0,.72,.82);bush.castShadow=true;bush.receiveShadow=true;scene.add(bush);
+ }
 }
 function pineTree(x,z,scale=1){
  const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);scene.add(g);
- cylinder(.35,.55,5,0,2.5,0,trunk,g,7);
- for(let i=0;i<4;i++){
-   const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(2.5-i*.25,1),pine);
-   crown.position.set((i%2?-.65:.55),4.1+i*.85,(i%2?.45:-.4));
-   crown.scale.set(1.35,.55,1.05);crown.castShadow=true;g.add(crown);
+ cylinder(.28,.48,5.8,0,2.9,0,trunk,g,9);
+ // Layered, irregular horizontal boughs create the broad Korean black-pine silhouette.
+ for(let tier=0;tier<4;tier++){
+  const y=3.0+tier*.78, spread=2.6-tier*.22;
+  const branchCount=5+(tier%2);
+  for(let j=0;j<branchCount;j++){
+   const a=(j/branchCount)*Math.PI*2+tier*.47;
+   const len=spread*(.78+Math.random()*.28);
+   const bx=Math.cos(a)*len*.48,bz=Math.sin(a)*len*.48;
+   const branch=cylinder(.075,.16,len,Math.cos(a)*len*.25,y+Math.sin(a)*.12,Math.sin(a)*len*.25,trunk,g,6);
+   branch.rotation.z=Math.sin(a)*-.35;branch.rotation.x=Math.cos(a)*.35;
+   const pad=new THREE.Mesh(new THREE.IcosahedronGeometry(1,2),pine);
+   pad.position.set(bx,y+.12,bz);pad.scale.set(len*.62,.34+Math.random()*.12,len*.42);
+   pad.rotation.y=a;pad.castShadow=true;pad.receiveShadow=true;g.add(pad);
+   const tip=new THREE.Mesh(new THREE.IcosahedronGeometry(.72,1),hedge);
+   tip.position.set(bx+Math.cos(a)*.5,y+.22,bz+Math.sin(a)*.5);
+   tip.scale.set(1.15,.42,.9);tip.castShadow=true;g.add(tip);
+  }
  }
  return g;
 }
