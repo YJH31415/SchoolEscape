@@ -227,46 +227,91 @@ terrainRamp(0,120,105,135,6.0,0,slopeMat);
 box(120,5.2,1.2,0,2.6,104,stone);
 box(25,.14,4,-18,3.78,-24,concrete);
 
-// --- Main building: five storeys on the raised upper campus terrace ---
+// --- Main building: four visible storeys, matching the field-side reference photo ---
 const SCHOOL_LEVEL=3.6;
 const schoolBox=(w,h,d,x,y,z,m)=>box(w,h,d,x,y+SCHOOL_LEVEL,z,m);
 const schoolWall=facadeMaterial, schoolSide=facadeSideMaterial, facadeTrim=mat(0x727b7e);
-const windowGlass=new THREE.MeshStandardMaterial({color:0x477184,metalness:.24,roughness:.2});
+const windowGlass=new THREE.MeshStandardMaterial({color:0x477f91,metalness:.2,roughness:.22});
 const windowDark=mat(0x26343b);
-schoolBox(78,20.65,18,0,10.475,-43,schoolWall);
-schoolBox(79,.55,18.4,0,20.9,-43,facadeTrim);
+// Long, low rectangular main block with a clean pale facade and flat parapet.
+schoolBox(78,16.8,18,0,8.4,-43,schoolWall);
+schoolBox(79,.55,18.4,0,17.0,-43,mat(0xf0f0e9));
 schoolBox(79,.42,18.4,0,.18,-43,schoolSide);
-schoolBox(.35,20.2,.35,-38,10.45,-34.0,facadeTrim);
-schoolBox(.35,20.2,.35,38,10.45,-34.0,facadeTrim);
+schoolBox(.35,16.4,.35,-38,8.35,-34.0,facadeTrim);
+schoolBox(.35,16.4,.35,38,8.35,-34.0,facadeTrim);
 
-// Repeated horizontal window bands on the field-facing elevation.
-for(let floor=0;floor<5;floor++){
- const y=2.55+floor*3.85;
- schoolBox(76,.13,.18,0,y-1.45,-33.88,facadeTrim);
- for(let i=0;i<24;i++){
-  const x=-36.5+i*3.17;
-  schoolBox(2.35,1.78,.13,x,y,-33.82,windowGlass);
-  schoolBox(2.48,.10,.20,x,y+.94,-33.78,windowDark);
-  schoolBox(2.48,.10,.20,x,y-.94,-33.78,windowDark);
-  schoolBox(.09,1.9,.2,x,y,-33.77,facadeTrim);
+// Four evenly spaced rows of narrow teal windows. The broad white piers and spandrels
+// preserve the strong horizontal rhythm visible in the reference.
+for(let floor=0;floor<4;floor++){
+ const y=2.65+floor*3.72;
+ schoolBox(76,.22,.18,0,y-1.52,-33.88,mat(0xe8e9e5));
+ for(let i=0;i<27;i++){
+  const x=-36.0+i*2.77;
+  schoolBox(2.12,1.72,.13,x,y,-33.82,windowGlass);
+  schoolBox(2.24,.10,.20,x,y+.91,-33.78,windowDark);
+  schoolBox(2.24,.10,.20,x,y-.91,-33.78,windowDark);
+  schoolBox(.09,1.82,.20,x,y,-33.77,facadeTrim);
  }
 }
-// Side elevations: restrained rows of windows, so the building reads as a volume.
+// Subtle side glazing keeps the long facade from reading as a flat billboard.
 for(const sideX of [-39.12,39.12]){
- for(let floor=0;floor<5;floor++) for(let j=0;j<4;j++){
-  schoolBox(.14,1.55,2.6,sideX,2.7+floor*3.85,-49+j*4.1,windowGlass);
+ for(let floor=0;floor<4;floor++) for(let j=0;j<4;j++){
+  schoolBox(.14,1.55,2.6,sideX,2.7+floor*3.72,-49+j*4.1,windowGlass);
  }
 }
 
-// Main entrance lobby: projecting lower volume, glazed doors and a blue/white canopy.
-schoolBox(21,6.4,7.2,-3,3.25,-31.0,schoolSide);
-schoolBox(21.4,.35,7.5,-3,6.55,-31.0,facadeTrim);
-schoolBox(15.8,4.4,.16,-3,2.65,-27.32,windowGlass);
-for(let i=0;i<8;i++) schoolBox(.12,4.3,.2,-10.2+i*2.05,2.65,-27.2,facadeTrim);
-schoolBox(19,.18,5.4,-3,6.85,-27.1,blue);
-for(let i=0;i<19;i++){
- const panel=schoolBox(.98,.08,5.35,-12+i*1.0,6.96,-27.1,i%2?white:blue);
- panel.rotation.z=.018*Math.sin(i);
+// Central projecting entrance and glazed doors.
+schoolBox(19,5.7,7.2,0,2.9,-31.0,schoolSide);
+schoolBox(19.4,.35,7.5,0,5.85,-31.0,mat(0xe9eae5));
+schoolBox(14.8,4.1,.16,0,2.55,-27.32,windowGlass);
+for(let i=0;i<8;i++) schoolBox(.12,4.0,.2,-6.9+i*1.97,2.55,-27.2,facadeTrim);
+
+// A small entrance canopy is separate from the long spectator-stand roof.
+schoolBox(16,.18,4.0,0,6.15,-26.9,blue);
+for(let i=0;i<16;i++){
+ const panel=schoolBox(.96,.08,3.95,-7.2+i*.96,6.26,-26.9,i%2?white:blue);
+ panel.rotation.z=.012*Math.sin(i);
+}
+// Clock centered on the facade, between the upper window bands.
+const clockFaceMat=new THREE.MeshStandardMaterial({color:0xf3f0d8,roughness:.7});
+const clockFace=new THREE.Mesh(new THREE.CircleGeometry(.72,32),clockFaceMat);
+clockFace.position.set(0,10.95+SCHOOL_LEVEL,-33.70);scene.add(clockFace);
+const clockRim=new THREE.Mesh(new THREE.TorusGeometry(.76,.075,8,40),facadeTrim);
+clockRim.position.copy(clockFace.position);clockRim.position.z-=.035;scene.add(clockRim);
+box(.055,.48,.07,0,11.05+SCHOOL_LEVEL,-33.61,windowDark);
+box(.36,.055,.07,.16,10.82+SCHOOL_LEVEL,-33.61,windowDark);
+
+// Full-width blue-and-white spectator canopy in front of the main building.
+// The roof is shallow and sloped, carried by a regular row of steel columns.
+const standRoofZ=-23.0, standRoofY=7.35, standWidth=102, standDepth=10.5;
+box(standWidth,.24,standDepth,0,standRoofY,-23.0,mat(0x315d7b));
+for(let i=0;i<34;i++){
+ const x=-50+i*3.03;
+ const stripe=box(2.85,.12,standDepth-.25,x,standRoofY+.18,standRoofZ,i%2?white:blue);
+ stripe.rotation.x=-.035;
+}
+for(let i=0;i<27;i++){
+ const x=-49+i*3.77;
+ cylinder(.11,.13,4.9,x,4.75,-18.0,trim,scene,8);
+}
+// Dark recessed seating bay and repeated bench rows below the canopy.
+box(100,3.4,1.0,0,2.05,-22.1,mat(0x30383a));
+for(let row=0;row<5;row++){
+ const z=-27.3+row*1.75;
+ const y=1.05+row*.48;
+ box(96,.18,1.05,0,y,z,mat(row%2?0x687174:0x7b8585));
+ box(96,.10,.12,0,y+.18,z+.43,trim);
+}
+// Concrete retaining fascia along the spectator stand front.
+box(103,2.4,1.0,0,1.25,-12.7,concrete);
+// Central stair flight descends from the raised school/stand terrace toward the track.
+for(let i=0;i<12;i++){
+ const z=-12.0+i*.78;
+ const y=3.45-i*.27;
+ box(8,.30,.82,0,y,z,concrete);
+}
+for(const x of [-4.35,4.35]){
+ box(.22,2.8,.22,x,2.1,-7.8,facadeTrim);
 }
 
 // Left-hand curved glass wing, based on the rounded red/brown building in the photos.
@@ -337,7 +382,7 @@ for(let z=-91;z<54;z+=12) box(.12,.025,5,99,.20,z,parkingLine);
 function fieldLine(x1,z1,x2,z2,y=.30,color=0xe9e8d7,r=.055){
  line([[x1,y,z1],[x2,y,z2]],color,r);
 }
-const fieldCenterZ=12;
+const fieldCenterZ=28;
 const fieldW=96,fieldD=62;
 const trackHalfW=62,trackHalfD=45;
 const fieldHalfW=fieldW/2,fieldHalfD=fieldD/2;
@@ -392,7 +437,7 @@ for(let lane=0;lane<6;lane++) addTrackLane(61-lane*1.75,44-lane*1.75,13-lane*.35
 
 // --- Irregular blue basketball court beyond the far end of the football pitch ---
 // The aerial reference shows a skewed, clipped site boundary rather than a perfect rectangle.
-const courtX=0,courtZ=78,courtW=43,courtD=25;
+const courtX=0,courtZ=94,courtW=43,courtD=25;
 const courtBlue=mat(0x287eae),courtLine=mat(0xf0f1e9),courtFrame=mat(0x30383b);
 const courtVertices=[
  [-22,-11.8],[-15,-13.0],[17,-12.1],[22,-8.2],
