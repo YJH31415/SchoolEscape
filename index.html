@@ -303,24 +303,28 @@ for(const side of [-1,1]){
  // Top coping visually joins the wall to the raised terrace deck.
  box(45.5,.22,1.5,side*28.25,wallTop+.02,standFrontZ,mat(0xb8b9b4));
 }
-// The elevated command platform and spectator decks sit directly on the retained terrace.
+// Elevated command podium: a distinct raised platform, not a staircase.
 box(15.5,.55,7.2,0,standDeckY,-22.0,concrete);
 box(14.8,.16,6.7,0,standDeckY+.355,-22.0,mat(0x777d7b));
- // Distinct central command podium: a raised, level platform (not the field staircase).
- const podiumTop=standDeckTop+.70;
- box(12.8,.70,4.8,0,(standDeckTop+podiumTop)/2,-22.0,mat(0x777d7b));
- box(12.8,1.15,.22,0,podiumTop+.57,-24.25,trim);
- for(const side of [-1,1]){
-  box(.18,1.0,4.2,side*6.25,podiumTop+.50,-22.0,trim);
-  for(let post=0;post<5;post++) box(.10,.85,.10,side*6.25,podiumTop+.45,-23.7+post*.85,mat(0xb8b9b4));
- }
- // Three short access treads at the front of the podium; the broad field stair remains separate.
- for(let step=0;step<3;step++){
-  const h=(step+1)*.70/3;
-  box(3.8,h,.34,0,standDeckTop+h/2,-18.82-step*.34,concrete);
- }
+const podiumTop=standDeckTop+.70;
+// Rear body; the two front-side stair channels are kept open.
+box(12.8,.70,3.0,0,(standDeckTop+podiumTop)/2,-22.9,mat(0x777d7b));
+box(12.8,1.15,.22,0,podiumTop+.57,-24.25,trim);
 for(const side of [-1,1]){
- const x=side*29;
+ box(.18,1.0,2.7,side*6.25,podiumTop+.50,-22.75,trim);
+ for(let post=0;post<4;post++) box(.10,.85,.10,side*6.25,podiumTop+.45,-23.7+post*.65,mat(0xb8b9b4));
+}
+// Two short stair flights descend toward the field, starting inside the podium.
+// Their final treads end flush with the podium's front edge.
+for(const side of [-1,1]){
+ for(let step=0;step<3;step++){
+  const h=(3-step)*.70/3, z=-21.0+step*.55;
+  box(2.75,h,.55,side*4.15,standDeckTop+h/2,z,concrete);
+  box(2.75,.055,.51,side*4.15,standDeckTop+h-.012,z,mat(0xc5c5bf));
+ }
+}
+for(const side of [-1,1]){
+ const x=side*29; const x=side*29;
  box(39,.55,7.2,x,standDeckY,-22.0,concrete);
  // Four stepped seating rows, rising toward the school side.
  for(let row=0;row<4;row++){
@@ -334,21 +338,18 @@ for(const side of [-1,1]){
   box(5.2,.22,1.05,x,standDeckY+.15+step*.22,-27.0-step*.72,concrete);
  }
 }
-// Central wide staircase descends from the elevated concourse through the wall opening
-// to the running-track level. Each tread is a solid riser block, not a thin floating slab.
-const stairCount=12, stairWidth=10.0, stairRun=.78, stairRise=(wallTop-.22)/stairCount;
+// Central staircase is behind the spectator seating, leading toward the rear/school-side terrace.
+// It does not descend from the field.
+const stairCount=8, stairWidth=7.0, stairRun=.62;
+const rearStairBottom=3.6, rearStairTop=standDeckTop;
+const stairRise=(rearStairTop-rearStairBottom)/stairCount;
 for(let step=0;step<stairCount;step++){
- const topY=wallTop-step*stairRise;
- const h=topY-.20;
- const z=standFrontZ+.55+(step+.5)*stairRun;
- box(stairWidth,h,stairRun,0,.20+h/2,z,concrete);
- // Slightly lighter tread surface makes each step readable from the field.
+ const topY=rearStairTop-step*stairRise, h=topY-rearStairBottom;
+ const z=-28.55-(step+.5)*stairRun;
+ box(stairWidth,h,stairRun,0,rearStairBottom+h/2,z,concrete);
  box(stairWidth,.07,stairRun-.04,0,topY-.015,z,mat(0xc5c5bf));
 }
-// Side parapets frame the staircase and meet the retaining wall.
-for(const side of [-1,1]){
- box(.35,1.05,9.6,side*5.35,wallTop-.48,-12.8,concrete);
-}
+for(const side of [-1,1]) box(.28,.75,5.1,side*3.75,4.25,-31.05,concrete);
 // Canopy supports rise from the retained terrace/deck to the roof.
 for(let i=0;i<27;i++){
  const x=-49+i*3.77;
@@ -669,11 +670,8 @@ const solidBoxes=[
  // the top remains walkable because a player standing on it has footY == standDeckTop.
  {minX:-51,maxX:-7,minZ:-28.35,maxZ:-17.8,minY:.12,maxY:standDeckTop},
  {minX:7,maxX:51,minZ:-28.35,maxZ:-17.8,minY:.12,maxY:standDeckTop},
- // Raised central announcer podium: block its raised mass from the lower field and side approaches.
- // The central front access lane remains open for the short podium steps.
- {minX:-6.4,maxX:-1.9,minZ:-24.5,maxZ:-19.5,minY:.12,maxY:standDeckTop+.70},
- {minX:1.9,maxX:6.4,minZ:-24.5,maxZ:-19.5,minY:.12,maxY:standDeckTop+.70},
- {minX:-6.4,maxX:6.4,minZ:-24.55,maxZ:-24.15,minY:.12,maxY:standDeckTop+1.2},
+ // Raised podium rear body; keep both front-side stair channels clear.
+ {minX:-6.4,maxX:6.4,minZ:-24.5,maxZ:-21.35,minY:.12,maxY:standDeckTop+.70},
  // Seating benches block movement at the raised terrace level.
  ...[-1,1].flatMap(side=>Array.from({length:4},(_,row)=>{
   const cx=side*29, z=-24.0-row*1.45;
@@ -698,31 +696,26 @@ function collidesAt(x,z,footY){
   const columnBottom=4.745, columnTop=7.295;
   if(Math.hypot(x-px,z+18.0)<r+.20 && headY>columnBottom && footY<columnTop) return true;
  }
- // The three podium access risers are solid; the stair-height profile lets the player climb them.
- for(let step=0;step<3;step++){
-  const stepZ=-18.82-step*.34;
-  const stepHeight=(step+1)*.70/3;
-  if(overlaps2D(x,z,{minX:-1.9,maxX:1.9,minZ:stepZ-.19,maxZ:stepZ+.19},r)
-     && headY>standDeckTop && footY<standDeckTop+stepHeight-.04) return true;
- }
+ // Rails beside the two podium stair flights remain solid.
  for(const px of [-5.35,5.35]){
-  if(Math.abs(x-px)<r+.18 && z>-17.7 && z<-7.8 && headY>.2 && footY<standDeckTop) return true;
+  if(Math.abs(x-px)<r+.18 && z>-21.2 && z<-19.45 && headY>standDeckTop && footY<podiumTop-.04) return true;
  }
  return false;
 }
-// Discrete elevation profile: field stair, raised spectator deck, podium and upper campus terrace.
+// Discrete elevation profile: rear staircase, podium-side stair flights and terrace.
 function stairHeight(x,z){
- // Broad central stair from the athletics-track datum to the retained spectator terrace.
- if(Math.abs(x)<4.85 && z>=-17.35 && z<=-7.99){
-  // The top landing is at the north/retaining-wall end; descend toward the field (+Z).
-  const t=THREE.MathUtils.clamp((-7.99-z)/9.36,0,1);
-  return Math.round(t*stairCount)/stairCount*standDeckTop;
+ // Rear central staircase from the stand deck toward the school-side terrace.
+ if(Math.abs(x)<3.35 && z<=-28.45 && z>=-33.55){
+  const t=THREE.MathUtils.clamp((-28.45-z)/4.96,0,1);
+  return rearStairBottom+(1-t)*(rearStairTop-rearStairBottom);
  }
- // Three short, separate access treads on the podium's south/front edge.
- if(Math.abs(x)<1.75 && z>=-19.85 && z<=-18.65){
-  const step=z>-18.99?1:(z>-19.33?2:3);
-  return standDeckTop+step*.70/3;
+ // Left and right podium stair flights descend toward the field within the podium footprint.
+ if((x>=2.55 && x<=5.75 || x<=-2.55 && x>=-5.75) && z>=-21.30 && z<=-19.55){
+  const t=THREE.MathUtils.clamp((z+21.30)/1.75,0,1);
+  return podiumTop-t*.70;
  }
+ // Level top of the podium, excluding both stair channels.
+ if(Math.abs(x)<6.0 && z>=-24.35 && z<=-21.30) return podiumTop;
  // Flat top of the command podium; reached only through its own front access steps.
  if(Math.abs(x)<6.0 && z>=-24.35 && z<=-19.85) return standDeckTop+.70;
  // Raised spectator deck behind the retaining wall.
