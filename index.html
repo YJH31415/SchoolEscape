@@ -299,9 +299,9 @@ for(let i=0;i<34;i++){
 const wallTop=standDeckTop, wallBottom=.18, wallHeight=wallTop-wallBottom;
 const wallCenterY=(wallTop+wallBottom)/2;
 for(const side of [-1,1]){
- box(41.0,wallHeight,1.25,side*30.5,wallCenterY,standFrontZ,concrete);
+ box(45.5,wallHeight,1.25,side*28.25,wallCenterY,standFrontZ,concrete);
  // Top coping visually joins the wall to the raised terrace deck.
- box(41.0,.22,1.5,side*30.5,wallTop+.02,standFrontZ,mat(0xb8b9b4));
+ box(45.5,.22,1.5,side*28.25,wallTop+.02,standFrontZ,mat(0xb8b9b4));
 }
 // The elevated command platform and spectator decks sit directly on the retained terrace.
 box(15.5,.55,7.2,0,standDeckY,-22.0,concrete);
