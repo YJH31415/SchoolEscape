@@ -161,8 +161,14 @@ function terrainRamp(x,width,zTop,zBottom,yTop,yBottom,surface=concrete){
  const m=new THREE.Mesh(g,surface);m.receiveShadow=true;scene.add(m);
 }
 terrainRamp(-18,22,-23,-3,3.7,0,asphalt);
-// Low landscaped banks flank the rising driveway and blend into the upper school grounds.
-terrainRamp(-43,28,-23,-3,3.55,0,mat(0x526b43));
+// The entrance reference has the sports ground immediately to the LEFT of the uphill driveway.
+ // Continue the flat, lower artificial-turf field on that side; do not build a raised landscaped bank there.
+box(28,.12,22,-44,.18,-13,turf);
+for(let i=0;i<3;i++){
+ box(8,.018,21,-54+i*8,.252,-13,
+  new THREE.MeshStandardMaterial({color:i%2?0x477c43:0x356c3b,roughness:1}));
+}
+ // The RIGHT side remains a planted sloping bank beside the school approach.
 terrainRamp(7,28,-23,-3,3.55,0,mat(0x526b43));
 box(25,.14,4,-18,3.78,-24,concrete);
 
