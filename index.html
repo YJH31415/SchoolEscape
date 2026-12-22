@@ -658,7 +658,7 @@ function collidesAt(x,z){
  const onDeck=(cx,halfW,frontZ,backZ)=>{
   return Math.abs(x-cx)<halfW+r && z>frontZ-r && z<backZ+r;
  };
- if(footY<commandDeckY-.25 && onDeck(0,7.75,-25.6,-18.4)) return true;
+ if(footY<standDeckY-.25 && onDeck(0,7.75,-25.6,-18.4)) return true;
  for(const side of [-1,1]){
   const cx=side*29;
   if(footY<standDeckY-.25 && onDeck(cx,19.5,-25.6,-18.4)){
