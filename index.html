@@ -306,6 +306,13 @@ for(const side of [-1,1]){
 // The elevated command platform and spectator decks sit directly on the retained terrace.
 box(15.5,.55,7.2,0,standDeckY,-22.0,concrete);
 box(14.8,.16,6.7,0,standDeckY+.355,-22.0,mat(0x777d7b));
+ // Distinct raised command podium: flat stage deck with a low rear fascia and railings.
+ box(12.8,.28,4.8,0,standDeckTop+.55,-22.0,mat(0x777d7b));
+ box(12.8,1.15,.22,0,standDeckTop+1.12,-24.25,trim);
+ for(const side of [-1,1]){
+  box(.18,1.0,4.2,side*6.25,standDeckTop+1.05,-22.0,trim);
+  for(let post=0;post<5;post++) box(.10,.85,.10,side*6.25,standDeckTop+1.0,-23.7+post*.85,mat(0xb8b9b4));
+ }
 for(const side of [-1,1]){
  const x=side*29;
  box(39,.55,7.2,x,standDeckY,-22.0,concrete);
@@ -650,46 +657,38 @@ const wallColliders=[
 const PLAYER_RADIUS=.58;
 function collidesAt(x,z){
  const r=PLAYER_RADIUS;
- // Campus buildings: axis-aligned wall footprints.
+ // Main buildings.
  if(wallColliders.some(b=>x+r>b.minX&&x-r<b.maxX&&z+r>b.minZ&&z-r<b.maxZ)) return true;
- // Raised command deck and spectator platforms: solid only below deck height.
- // The two narrow connector stair corridors remain open.
- const footY=camera.position.y-1.7;
- const onDeck=(cx,halfW,frontZ,backZ)=>{
-  return Math.abs(x-cx)<halfW+r && z>frontZ-r && z<backZ+r;
- };
- if(footY<standDeckY-.25 && onDeck(0,7.75,-25.6,-18.4)) return true;
+ // Retaining wall: two solid wings, with a central stair opening only.
+ const inCentralStair=Math.abs(x)<5.15 && z>=-17.7 && z<=-7.8;
  for(const side of [-1,1]){
-  const cx=side*29;
-  if(footY<standDeckY-.25 && onDeck(cx,19.5,-25.6,-18.4)){
-   // Keep the rear stair opening clear so the player can climb onto the seating deck.
-   const inStair=Math.abs(x-cx)<3.0 && z>=-30.8 && z<=-26.4;
-   if(!inStair) return true;
-  }
+  const minX=side<0?-51:-5.5, maxX=side<0?-5.5:51;
+  if(x+r>minX&&x-r<maxX&&z+r>-18.65&&z-r<-17.15) return true;
  }
+ // Raised spectator deck and seating are solid obstacles from below.
+ const footY=camera.position.y-1.7;
+ const inRaisedBank=(cx,halfW)=>Math.abs(x-cx)<halfW+r && z>-28.6-r && z<-17.8+r;
+ if(footY<standDeckTop-.18){
+  for(const side of [-1,1]) if(inRaisedBank(side*28.25,22.75)) return true;
+  // The central command podium is a raised solid platform, not a staircase.
+  if(Math.abs(x)<7.75+r && z>-25.8-r && z<-18.2+r && !inCentralStair) return true;
+ }
+ // Keep the stair corridor open; the stair height function supplies its elevation.
  return false;
 }
-// Height field for the actual stand access stairs and two short command/stand connectors.
+// Height profile for the central staircase and the separate command podium.
 function stairHeight(x,z){
- // Rear stair runs rise from the sports-field ground level to the stand deck.
- for(const side of [-1,1]){
-  const sx=side*29;
-  if(Math.abs(x-sx)<3.0 && z>=-30.8 && z<=-26.4){
-   const t=THREE.MathUtils.clamp((-z-26.4)/4.4,0,1);
-   return Math.round(t*5)*.88;
-  }
+ // Central stair: 12 solid treads from field level to the elevated terrace.
+ if(Math.abs(x)<5.0 && z>=-17.55 && z<=-7.95){
+  const t=THREE.MathUtils.clamp((z+7.95)/9.6,0,1);
+  return Math.round(t*12)/12*standDeckTop;
  }
- // Two small steps connect each side bank to the central command platform.
+ // Raised command podium is a level platform behind the stair landing.
+ if(Math.abs(x)<7.4 && z>=-26.0 && z<=-18.6) return standDeckTop+.55;
+ // Spectator deck level on both side banks.
  for(const side of [-1,1]){
-  const ax=Math.abs(x);
-  if(Math.abs(z+22.0)<1.05 && ax>=7.0 && ax<=12.0){
-   const t=THREE.MathUtils.clamp((ax-7.0)/5.0,0,1);
-   return Math.round(t*2)*.44;
-  }
+  if(Math.abs(x-side*28.25)<22.0 && z>=-28.6 && z<=-18.0) return standDeckTop;
  }
- // Deck height is maintained while walking across either platform.
- if(z>=-25.6&&z<=-18.4&&Math.abs(x)<=7.75) return 4.62;
- if(z>=-25.6&&z<=-18.4&&Math.abs(Math.abs(x)-29)<=19.5) return 4.62;
  return 0;
 }
 function moveWithCollisions(dx,dz){
