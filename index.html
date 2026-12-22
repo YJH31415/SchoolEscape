@@ -136,6 +136,46 @@ function makeBarkTexture(){
 const barkMap=makeBarkTexture();
 const trunk=new THREE.MeshStandardMaterial({color:0xffffff,map:barkMap,roughness:1});
 const hedge=new THREE.MeshStandardMaterial({color:0x527b43,map:foliageMap,roughness:1});
+
+// Grayscale micro-relief maps add actual light response, not just painted color.
+function makeHeightTexture(seedCount=14000,size=512,contrast=1){
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+ const ctx=canvas.getContext('2d');ctx.fillStyle='#858585';ctx.fillRect(0,0,size,size);
+ for(let i=0;i<seedCount;i++){
+  const v=Math.max(35,Math.min(225,128+(Math.random()-.5)*150*contrast));
+  ctx.fillStyle='rgb('+v+','+v+','+v+')';
+  const x=Math.random()*size,y=Math.random()*size,r=.4+Math.random()*2.8;
+  ctx.globalAlpha=.18+Math.random()*.5;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+ }
+ ctx.globalAlpha=1;
+ const t=new THREE.CanvasTexture(canvas);t.wrapS=t.wrapT=THREE.RepeatWrapping;
+ t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;
+}
+const grassRelief=makeHeightTexture(26000,512,1.25);
+grassRelief.repeat.set(9,6);
+const concreteRelief=makeHeightTexture(10000,512,.7);
+concreteRelief.repeat.set(3,2);
+const asphaltRelief=makeHeightTexture(18000,512,1.05);
+asphaltRelief.repeat.set(5,18);
+const foliageRelief=makeHeightTexture(9000,512,1.4);
+foliageRelief.repeat.set(2,2);
+turf.bumpMap=grassRelief;turf.bumpScale=.12;
+asphalt.bumpMap=asphaltRelief;asphalt.bumpScale=.075;
+concrete.bumpMap=concreteRelief;concrete.bumpScale=.045;
+pale.bumpMap=concreteRelief;pale.bumpScale=.035;
+brick.bumpMap=concreteRelief;brick.bumpScale=.06;
+pine.bumpMap=foliageRelief;pine.bumpScale=.09;
+hedge.bumpMap=foliageRelief;hedge.bumpScale=.07;
+
+// Upgrade the broad school facade from flat color to fine architectural concrete.
+const facadeMaterial=new THREE.MeshStandardMaterial({
+ color:0xffffff,map:concreteMap,bumpMap:concreteRelief,bumpScale:.035,
+ roughness:.91,metalness:.015
+});
+const facadeSideMaterial=new THREE.MeshStandardMaterial({
+ color:0xffffff,map:concreteMap,bumpMap:concreteRelief,bumpScale:.045,
+ roughness:.94
+});
 function box(w,h,d,x,y,z,material, parent=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 function cylinder(rt,rb,h,x,y,z,material,parent=scene,segments=8){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,segments),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 function line(points,color=0xffffff,r=.045){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(12,points.length*4),r,6,false),mat(color));scene.add(mesh);return mesh;}
@@ -175,7 +215,7 @@ box(25,.14,4,-18,3.78,-24,concrete);
 // --- Main building: five storeys on the raised upper campus terrace ---
 const SCHOOL_LEVEL=3.6;
 const schoolBox=(w,h,d,x,y,z,m)=>box(w,h,d,x,y+SCHOOL_LEVEL,z,m);
-const schoolWall=mat(0xd5d8d5), schoolSide=mat(0xbfc5c5), facadeTrim=mat(0x727b7e);
+const schoolWall=facadeMaterial, schoolSide=facadeSideMaterial, facadeTrim=mat(0x727b7e);
 const windowGlass=new THREE.MeshStandardMaterial({color:0x477184,metalness:.24,roughness:.2});
 const windowDark=mat(0x26343b);
 schoolBox(78,20.65,18,0,10.475,-43,schoolWall);
@@ -436,6 +476,60 @@ mountainRidge([
  [-220,5],[-184,10],[-151,8],[-121,14],[-91,9],[-60,18],[-30,11],
  [0,22],[30,13],[60,19],[91,10],[121,16],[151,8],[184,13],[220,6]
 ],184,0x89949a,.72);
+
+// --- Reference-inspired landscaping: layered Korean pine crowns and shrubs ---
+const pineBarkMaterial=trunk;
+const pineLeafMaterials=[
+ new THREE.MeshStandardMaterial({color:0x294c32,map:foliageMap,bumpMap:foliageRelief,bumpScale:.08,roughness:1}),
+ new THREE.MeshStandardMaterial({color:0x365d39,map:foliageMap,bumpMap:foliageRelief,bumpScale:.08,roughness:1}),
+ new THREE.MeshStandardMaterial({color:0x496d3e,map:foliageMap,bumpMap:foliageRelief,bumpScale:.08,roughness:1})
+];
+const crownGeometry=new THREE.IcosahedronGeometry(1,2);
+function makePineTree(x,z,scale=1,seed=0){
+ const tree=new THREE.Group();tree.position.set(x,0,z);tree.scale.setScalar(scale);scene.add(tree);
+ cylinder(.24,.42,4.7,0,2.35,0,pineBarkMaterial,tree,9);
+ // Branches angle outward from the trunk; the asymmetry makes each tree less artificial.
+ for(let i=0;i<7;i++){
+  const y=1.35+i*.43,angle=i*2.399+seed;
+  const len=1.35+(i%3)*.24;
+  const branch=cylinder(.055,.13,len,Math.cos(angle)*len*.36,y,Math.sin(angle)*len*.36,pineBarkMaterial,tree,6);
+  branch.rotation.z=Math.cos(angle)*-.75;
+  branch.rotation.x=Math.sin(angle)*.75;
+ }
+ // Flattened, overlapping foliage pads create the characteristic layered pine silhouette.
+ for(let tier=0;tier<5;tier++){
+  const y=2.35+tier*.66,rad=2.35-tier*.22;
+  for(let j=0;j<5;j++){
+   const a=j*Math.PI*2/5+tier*.53+seed;
+   const crown=new THREE.Mesh(crownGeometry,pineLeafMaterials[(tier+j+seed)%3|0]);
+   crown.position.set(Math.cos(a)*rad*.42,y+(j%2)*.12,Math.sin(a)*rad*.42);
+   crown.scale.set(rad*.82,.38+((j+tier)%2)*.12,rad*.68);
+   crown.rotation.y=a*.35;crown.castShadow=true;crown.receiveShadow=true;tree.add(crown);
+  }
+ }
+ const top=new THREE.Mesh(crownGeometry,pineLeafMaterials[1]);
+ top.position.set(.12,5.45,0);top.scale.set(1.05,.65,.95);top.castShadow=true;tree.add(top);
+ return tree;
+}
+function makeShrub(x,z,scale=1){
+ const g=new THREE.Group();g.position.set(x,.2,z);g.scale.setScalar(scale);scene.add(g);
+ for(let i=0;i<5;i++){
+  const leaf=new THREE.Mesh(new THREE.IcosahedronGeometry(.8,1),pineLeafMaterials[i%3]);
+  leaf.position.set((i-2)*.48,.25+(i%2)*.22,Math.sin(i*2)*.25);
+  leaf.scale.set(1.0,.62,.8);leaf.castShadow=true;g.add(leaf);
+ }
+}
+[
+ [-66,4,2.0],[-61,21,1.6],[-54,38,1.9],[-43,48,1.45],
+ [48,-4,1.35],[54,11,1.8],[60,28,2.0],[47,43,1.55],
+ [27,48,1.25],[13,48,1.1],[-20,49,1.25]
+].forEach((p,i)=>makePineTree(p[0],p[1],p[2],i));
+for(let i=0;i<18;i++){
+ const x=25+i*1.85,z=38+Math.sin(i*.55)*2.2;
+ makeShrub(x,z,.72+(i%4)*.12);
+}
+// A few low ornamental bushes soften the edge between the road and planted bank.
+for(let i=0;i<8;i++)makeShrub(4+i*2.7,-8+(i%2)*1.5,.65+(i%3)*.12);
 
 // Solid exterior collision volumes (world-space AABBs).
 // Player movement is resolved independently on X and Z for wall sliding.
