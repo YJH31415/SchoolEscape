@@ -227,43 +227,76 @@ for(let i=0;i<17;i++){
  }
 }
 const animatedFoliage=[];
+// A tapered, gently curved 3D needle mesh. Each instance is a real needle-like
+// blade rather than a primitive cone or a spherical foliage placeholder.
+function makeNeedleGeometry(){
+ const sides=5, rings=5, length=1.05;
+ const positions=[],indices=[];
+ for(let j=0;j<=rings;j++){
+  const t=j/rings;
+  const radius=(.026*(1-t)+.0015)*Math.pow(Math.sin(Math.PI*(t*.88+.06)),.28);
+  const bend=.11*t*t;
+  for(let k=0;k<sides;k++){
+   const a=k/sides*Math.PI*2;
+   positions.push(Math.cos(a)*radius+bend, t*length, Math.sin(a)*radius);
+  }
+ }
+ for(let j=0;j<rings;j++)for(let k=0;k<sides;k++){
+  const a=j*sides+k,b=j*sides+(k+1)%sides;
+  const d=(j+1)*sides+k,e=(j+1)*sides+(k+1)%sides;
+  indices.push(a,d,b,b,d,e);
+ }
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+ geo.setIndex(indices);geo.computeVertexNormals();return geo;
+}
+const needleGeo=makeNeedleGeometry();
 function pineTree(x,z,scale=1){
  const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);scene.add(g);
  cylinder(.28,.48,5.8,0,2.9,0,trunk,g,9);
-
- // Branch framework with broad, irregular Korean black-pine tiers.
- const leafGeo=new THREE.ConeGeometry(.105,.78,5,1);
- leafGeo.translate(0,.34,0);
- const leafMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.92,side:THREE.DoubleSide});
- const leafCount=620;
- const leaves=new THREE.InstancedMesh(leafGeo,leafMat,leafCount);
- leaves.castShadow=true;leaves.receiveShadow=true;
+ const mobile=matchMedia('(max-width: 700px)').matches;
+ const leafCount=mobile?1250:2300;
+ const needleMat=new THREE.MeshStandardMaterial({
+  color:0xffffff,roughness:.82,metalness:0,side:THREE.DoubleSide
+ });
+ const leaves=new THREE.InstancedMesh(needleGeo,needleMat,leafCount);
+ leaves.castShadow=false;leaves.receiveShadow=false;
  const dummy=new THREE.Object3D();
- const leafColors=[0x244d30,0x315f36,0x3c7040,0x527f43,0x1d432b,0x668a49];
+ const leafColors=[0x183f28,0x245333,0x315f38,0x3e7040,0x527d45,0x6b8c4c,0x29472d];
  let index=0;
  for(let tier=0;tier<5;tier++){
-  const y=2.8+tier*.72,spread=2.9-tier*.43;
-  const branchCount=7+(tier%3);
+  const y=2.65+tier*.73,spread=3.05-tier*.43;
+  const branchCount=8+(tier%3);
   for(let j=0;j<branchCount;j++){
    const a=j/branchCount*Math.PI*2+tier*.39;
    const length=spread*(.82+Math.random()*.3);
-   const bx=Math.cos(a)*length*.48,bz=Math.sin(a)*length*.48;
-   const branch=cylinder(.055,.14,length,Math.cos(a)*length*.24,y,Math.sin(a)*length*.24,trunk,g,6);
+   const branch=new THREE.Mesh(new THREE.CylinderGeometry(.035,.12,length,7),trunk);
+   branch.position.set(Math.cos(a)*length*.24,y,Math.sin(a)*length*.24);
    branch.rotation.z=Math.sin(a)*-.22;
    branch.rotation.x=Math.cos(a)*.22;
-   // Needles fan outward from each branch in several directions.
-   const perBranch=Math.floor(leafCount/(5*branchCount));
+   branch.castShadow=true;g.add(branch);
+   // Needles emerge in small, irregular bundles along each branch.
+   const perBranch=Math.ceil(leafCount/(5*branchCount));
    for(let k=0;k<perBranch&&index<leafCount;k++){
-    const t=Math.random();
-    const angle=a+(Math.random()-.5)*.9;
-    const radius=length*(.2+t*.72);
-    const px=Math.cos(angle)*radius;
-    const pz=Math.sin(angle)*radius;
-    dummy.position.set(px,y+(Math.random()-.5)*.48,pz);
-    const direction=new THREE.Vector3(Math.cos(angle)*(.65+Math.random()*.5),.25+Math.random()*.55,Math.sin(angle)*(.65+Math.random()*.5)).normalize();
-    dummy.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction);
-    const s=.55+Math.random()*.85;
-    dummy.scale.set(.7+Math.random()*.5,s,.7+Math.random()*.5);
+    const t=.12+Math.random()*.88;
+    const angle=a+(Math.random()-.5)*1.25;
+    const radius=length*(.12+t*.78);
+    const px=Math.cos(angle)*radius,pz=Math.sin(angle)*radius;
+    const py=y+(Math.random()-.5)*.22;
+    const outward=new THREE.Vector3(
+     Math.cos(angle)*(.65+Math.random()*.5),
+     -.12+Math.random()*.42,
+     Math.sin(angle)*(.65+Math.random()*.5)
+    ).normalize();
+    // Fan several slender needles around the branch axis, with varied lengths.
+    const fan=(Math.random()-.5)*1.35;
+    const tangent=new THREE.Vector3(-Math.sin(angle),0,Math.cos(angle));
+    outward.addScaledVector(tangent,fan).normalize();
+    dummy.position.set(px,py,pz);
+    dummy.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),outward);
+    const s=.55+Math.random()*.72;
+    dummy.scale.set(.72+Math.random()*.5,s,.72+Math.random()*.5);
+    dummy.rotateY(Math.random()*Math.PI*2);
     dummy.updateMatrix();leaves.setMatrixAt(index,dummy.matrix);
     leaves.setColorAt(index,new THREE.Color(leafColors[Math.floor(Math.random()*leafColors.length)]));
     index++;
@@ -273,22 +306,14 @@ function pineTree(x,z,scale=1){
  leaves.count=index;
  leaves.instanceMatrix.needsUpdate=true;
  if(leaves.instanceColor)leaves.instanceColor.needsUpdate=true;
- // Cache each leaf transform so gentle wind can animate foliage without moving trunks.
- const baseMatrices=new Float32Array(index*16), phases=new Float32Array(index), rates=new Float32Array(index);
+ const baseMatrices=new Float32Array(index*16),phases=new Float32Array(index),rates=new Float32Array(index);
  const tempMatrix=new THREE.Matrix4();
  for(let i=0;i<index;i++){
   leaves.getMatrixAt(i,tempMatrix);tempMatrix.toArray(baseMatrices,i*16);
-  phases[i]=Math.random()*Math.PI*2;rates[i]=.75+Math.random()*.8;
+  phases[i]=Math.random()*Math.PI*2;rates[i]=.7+Math.random()*.9;
  }
  animatedFoliage.push({mesh:leaves,baseMatrices,phases,rates,count:index,phase:Math.random()*Math.PI*2});
  g.add(leaves);
- // Soft, overlapping foliage pads provide the characteristic layered pine canopy.
- for(let tier=0;tier<4;tier++){
-  const pad=new THREE.Mesh(new THREE.IcosahedronGeometry(1,2),pine);
-  pad.position.set(0,3.6+tier*.72,0);
-  const r=2.25-tier*.35;pad.scale.set(r,.42,r*.82);
-  pad.castShadow=true;pad.receiveShadow=true;g.add(pad);
- }
  return g;
 }
 pineTree(-58,34,2.1);pineTree(-50,48,1.7);pineTree(31,43,1.8);pineTree(43,49,2.1);pineTree(57,35,1.7);pineTree(62,17,1.25);
