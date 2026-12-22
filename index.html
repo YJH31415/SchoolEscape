@@ -209,6 +209,7 @@ for(let floor=0;floor<4;floor++) for(let j=0;j<3;j++)
  box(2.6,1.55,.16,-38+j*3.6,2.6+floor*3.25,-35.88,windowGlass);
 
 // --- Football field and athletics track ---
+function fieldLine(x1,z1,x2,z2){line([[x1,.27,z1],[x2,.27,z2]],0xe9e8d7,.055);}
 const fieldCenterZ=12, fieldW=88, fieldD=54;
 box(108,.22,74,0,.015,fieldCenterZ,mat(0x98594b));   // red running-track apron
 box(88,.12,54,0,.18,fieldCenterZ,turf);             // artificial turf
@@ -345,13 +346,6 @@ for(let i=0;i<9;i++){
  const x=-92+i*23,z=86+(i%2)*8,h=17+(i%4)*5;
  box(13,h,13,x,h/2,z,skylineMat[(i+1)%skylineMat.length]);
 }
-
-// Soft, late-afternoon atmosphere retained, with the campus now occupying a wider site.
-const skyGeo=new THREE.SphereGeometry(450,24,16);
-const skyMat=new THREE.MeshBasicMaterial({color:0xc18b70,side:THREE.BackSide});
-const sky=new THREE.Mesh(skyGeo,skyMat);scene.add(sky);
-const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(4,16,12),new THREE.MeshBasicMaterial({color:0xffc27b}));
-sunDisc.position.set(-95,28,-100);scene.add(sunDisc);
 
 // Solid exterior collision volumes (world-space AABBs).
 // Player movement is resolved independently on X and Z for wall sliding.
