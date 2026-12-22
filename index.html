@@ -162,7 +162,40 @@ for(let i=0;i<17;i++){
   const stripe=box(5.0,.12,9,x,3.25,-8,i%2?blue:white);
   stripe.rotation.x=.04;
 }
-const field=box(83,.08,48,0,.16,7,mat(0x347746));field.receiveShadow=true;
+const field=box(83,.08,48,0,.16,7,turf);field.receiveShadow=true;
+
+// Dense individual grass blades. Instancing keeps the draw-call count low.
+function makeBladeGeometry(width,height){
+ const geo=new THREE.BufferGeometry();
+ const vertices=[
+  -width/2,0,0, width/2,0,0, 0,height,0,
+  0,0,-width/3, 0,0,width/3, 0,height,0
+ ];
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+ geo.setIndex([0,1,2,3,4,5]);geo.computeVertexNormals();return geo;
+}
+function addGrassBlades(){
+ const mobile=matchMedia('(max-width: 700px)').matches;
+ const count=mobile?18000:42000;
+ const geo=makeBladeGeometry(.055,.18);
+ const material=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,side:THREE.DoubleSide});
+ const blades=new THREE.InstancedMesh(geo,material,count);
+ blades.castShadow=false;blades.receiveShadow=true;
+ const dummy=new THREE.Object3D();
+ const colors=[0x477f3c,0x5b9143,0x2f6838,0x719b4c,0x3c7438,0x8a9b4a];
+ for(let i=0;i<count;i++){
+  const x=-41+Math.random()*82,z=-16.5+Math.random()*47;
+  dummy.position.set(x,.225,z);
+  dummy.rotation.set((Math.random()-.5)*.22,Math.random()*Math.PI*2,(Math.random()-.5)*.22);
+  const s=.65+Math.random()*.95;dummy.scale.set(s,s,s);
+  dummy.updateMatrix();blades.setMatrixAt(i,dummy.matrix);
+  blades.setColorAt(i,new THREE.Color(colors[Math.floor(Math.random()*colors.length)]));
+ }
+ blades.instanceMatrix.needsUpdate=true;
+ if(blades.instanceColor)blades.instanceColor.needsUpdate=true;
+ scene.add(blades);
+}
+addGrassBlades();
 function fieldLine(x1,z1,x2,z2){line([[x1,.23,z1],[x2,.23,z2]],0xe9e8d7,.055);}
 fieldLine(-40,-15,40,-15);fieldLine(-40,29,40,29);fieldLine(-40,-15,-40,29);fieldLine(40,-15,40,29);
 const circle=new THREE.Mesh(new THREE.TorusGeometry(7,.055,6,64),white);circle.rotation.x=Math.PI/2;circle.position.set(0,.24,7);scene.add(circle);
@@ -196,23 +229,56 @@ for(let i=0;i<17;i++){
 function pineTree(x,z,scale=1){
  const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);scene.add(g);
  cylinder(.28,.48,5.8,0,2.9,0,trunk,g,9);
- // Layered, irregular horizontal boughs create the broad Korean black-pine silhouette.
- for(let tier=0;tier<4;tier++){
-  const y=3.0+tier*.78, spread=2.6-tier*.22;
-  const branchCount=5+(tier%2);
+
+ // Branch framework with broad, irregular Korean black-pine tiers.
+ const leafGeo=new THREE.ConeGeometry(.105,.78,5,1);
+ leafGeo.translate(0,.34,0);
+ const leafMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.92,side:THREE.DoubleSide});
+ const leafCount=620;
+ const leaves=new THREE.InstancedMesh(leafGeo,leafMat,leafCount);
+ leaves.castShadow=true;leaves.receiveShadow=true;
+ const dummy=new THREE.Object3D();
+ const leafColors=[0x244d30,0x315f36,0x3c7040,0x527f43,0x1d432b,0x668a49];
+ let index=0;
+ for(let tier=0;tier<5;tier++){
+  const y=2.8+tier*.72,spread=2.9-tier*.43;
+  const branchCount=7+(tier%3);
   for(let j=0;j<branchCount;j++){
-   const a=(j/branchCount)*Math.PI*2+tier*.47;
-   const len=spread*(.78+Math.random()*.28);
-   const bx=Math.cos(a)*len*.48,bz=Math.sin(a)*len*.48;
-   const branch=cylinder(.075,.16,len,Math.cos(a)*len*.25,y+Math.sin(a)*.12,Math.sin(a)*len*.25,trunk,g,6);
-   branch.rotation.z=Math.sin(a)*-.35;branch.rotation.x=Math.cos(a)*.35;
-   const pad=new THREE.Mesh(new THREE.IcosahedronGeometry(1,2),pine);
-   pad.position.set(bx,y+.12,bz);pad.scale.set(len*.62,.34+Math.random()*.12,len*.42);
-   pad.rotation.y=a;pad.castShadow=true;pad.receiveShadow=true;g.add(pad);
-   const tip=new THREE.Mesh(new THREE.IcosahedronGeometry(.72,1),hedge);
-   tip.position.set(bx+Math.cos(a)*.5,y+.22,bz+Math.sin(a)*.5);
-   tip.scale.set(1.15,.42,.9);tip.castShadow=true;g.add(tip);
+   const a=j/branchCount*Math.PI*2+tier*.39;
+   const length=spread*(.82+Math.random()*.3);
+   const bx=Math.cos(a)*length*.48,bz=Math.sin(a)*length*.48;
+   const branch=cylinder(.055,.14,length,Math.cos(a)*length*.24,y,Math.sin(a)*length*.24,trunk,g,6);
+   branch.rotation.z=Math.sin(a)*-.22;
+   branch.rotation.x=Math.cos(a)*.22;
+   // Needles fan outward from each branch in several directions.
+   const perBranch=Math.floor(leafCount/(5*branchCount));
+   for(let k=0;k<perBranch&&index<leafCount;k++){
+    const t=Math.random();
+    const angle=a+(Math.random()-.5)*.9;
+    const radius=length*(.2+t*.72);
+    const px=Math.cos(angle)*radius;
+    const pz=Math.sin(angle)*radius;
+    dummy.position.set(px,y+(Math.random()-.5)*.48,pz);
+    const direction=new THREE.Vector3(Math.cos(angle)*(.65+Math.random()*.5),.25+Math.random()*.55,Math.sin(angle)*(.65+Math.random()*.5)).normalize();
+    dummy.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction);
+    const s=.55+Math.random()*.85;
+    dummy.scale.set(.7+Math.random()*.5,s,.7+Math.random()*.5);
+    dummy.updateMatrix();leaves.setMatrixAt(index,dummy.matrix);
+    leaves.setColorAt(index,new THREE.Color(leafColors[Math.floor(Math.random()*leafColors.length)]));
+    index++;
+   }
   }
+ }
+ leaves.count=index;
+ leaves.instanceMatrix.needsUpdate=true;
+ if(leaves.instanceColor)leaves.instanceColor.needsUpdate=true;
+ g.add(leaves);
+ // Soft, overlapping foliage pads provide the characteristic layered pine canopy.
+ for(let tier=0;tier<4;tier++){
+  const pad=new THREE.Mesh(new THREE.IcosahedronGeometry(1,2),pine);
+  pad.position.set(0,3.6+tier*.72,0);
+  const r=2.25-tier*.35;pad.scale.set(r,.42,r*.82);
+  pad.castShadow=true;pad.receiveShadow=true;g.add(pad);
  }
  return g;
 }
