@@ -152,18 +152,18 @@ box(28,.12,14,-18,.02,13,asphalt);                  // forecourt apron
 box(92,.12,8,0,.02,-25,asphalt);                    // service lane behind stands
 for(let i=0;i<8;i++) box(.13,.025,3,-18,.09,20+i*6,mat(0xc4b98f));
 
-// --- Main building: long, four-storey white/grey school block ---
+// --- Main building: long, five-storey white/grey school block ---
 const schoolWall=mat(0xd5d8d5), schoolSide=mat(0xbfc5c5), facadeTrim=mat(0x727b7e);
 const windowGlass=new THREE.MeshStandardMaterial({color:0x477184,metalness:.24,roughness:.2});
 const windowDark=mat(0x26343b);
-box(78,16.8,18,0,8.55,-43,schoolWall);
-box(79,.55,18.4,0,17.15,-43,facadeTrim);
+box(78,20.65,18,0,10.475,-43,schoolWall);
+box(79,.55,18.4,0,20.9,-43,facadeTrim);
 box(79,.42,18.4,0,.18,-43,schoolSide);
-box(.35,16.3,.35,-38,8.6,-34.0,facadeTrim);
-box(.35,16.3,.35,38,8.6,-34.0,facadeTrim);
+box(.35,20.2,.35,-38,10.45,-34.0,facadeTrim);
+box(.35,20.2,.35,38,10.45,-34.0,facadeTrim);
 
 // Repeated horizontal window bands on the field-facing elevation.
-for(let floor=0;floor<4;floor++){
+for(let floor=0;floor<5;floor++){
  const y=2.55+floor*3.85;
  box(76,.13,.18,0,y-1.45,-33.88,facadeTrim);
  for(let i=0;i<24;i++){
@@ -176,7 +176,7 @@ for(let floor=0;floor<4;floor++){
 }
 // Side elevations: restrained rows of windows, so the building reads as a volume.
 for(const sideX of [-39.12,39.12]){
- for(let floor=0;floor<4;floor++) for(let j=0;j<4;j++){
+ for(let floor=0;floor<5;floor++) for(let j=0;j<4;j++){
   box(.14,1.55,2.6,sideX,2.7+floor*3.85,-49+j*4.1,windowGlass);
  }
 }
