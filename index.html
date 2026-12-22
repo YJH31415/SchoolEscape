@@ -145,28 +145,26 @@ function line(points,color=0xffffff,r=.045){const curve=new THREE.CatmullRomCurv
 // Existing camera, keyboard/touch input, movement and game-state code are intentionally retained.
 
 // Site terrain: lower sports-field basin and raised school terrace.
-box(240,.8,240,0,-2.85,5,mat(0x77796f));
-box(220,.18,220,0,-2.36,5,mat(0x68735f));
+box(220,.65,220,0,-.48,5,mat(0x7d806f));
+box(190,.16,190,0,-.08,5,mat(0x68735f));
 // Raised upper campus terrace, 3.6 m above the sports-field level.
 box(118,.75,39,0,3.22,-43,mat(0x85857e));
 box(116,.16,37,0,3.68,-43,concrete);
 box(120,3.55,1.1,0,1.82,-23.2,mat(0x85827b));
 box(120,.22,1.35,0,3.72,-23.2,facadeTrim);
-function terrainRamp(x,width,zTop,zBottom,yTop,yBottom){
+function terrainRamp(x,width,zTop,zBottom,yTop,yBottom,surface=concrete){
  const g=new THREE.BufferGeometry();
  g.setAttribute('position',new THREE.Float32BufferAttribute([
   x-width/2,yBottom,zBottom,x+width/2,yBottom,zBottom,
   x-width/2,yTop,zTop,x+width/2,yTop,zTop
  ],3));
  g.setIndex([0,2,1,1,2,3]);g.computeVertexNormals();
- const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x99968c,side:THREE.DoubleSide,roughness:.95}));
+ const m=new THREE.Mesh(g,surface);
  m.receiveShadow=true;scene.add(m);
 }
-terrainRamp(-62,15,-25,-3,3.7,-2.25);
-terrainRamp(62,15,-25,-3,3.7,-2.25);
-terrainRamp(-18,13,-23,20,3.65,-2.25);
-box(24,.12,82,-18,.015,54,asphalt);
-box(28,.12,14,-18,.02,13,asphalt);
+terrainRamp(-62,15,-25,-3,3.7,0);
+terrainRamp(62,15,-25,-3,3.7,0);
+terrainRamp(-18,13,-23,20,3.65,0,asphalt);
 box(92,.12,8,0,3.78,-25,asphalt);
 for(let i=0;i<8;i++) box(.13,.025,3,-18,.09,20+i*6,mat(0xc4b98f));
 
