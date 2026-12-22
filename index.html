@@ -668,8 +668,10 @@ const solidBoxes=[
  // Raised spectator deck slabs (solid from below; walkable from their top).
  {minX:-51,maxX:-7,minZ:-28.35,maxZ:-17.8,minY:standDeckY-.275,maxY:standDeckTop},
  {minX:7,maxX:51,minZ:-28.35,maxZ:-17.8,minY:standDeckY-.275,maxY:standDeckTop},
- // Raised central announcer podium: solid side/rear volume, with a clear south/front stair entrance.
- {minX:-6.4,maxX:6.4,minZ:-24.5,maxZ:-19.65,minY:standDeckTop,maxY:standDeckTop+.70},
+ // Raised central announcer podium: side and rear walls leave the central front stair lane open.
+ {minX:-6.4,maxX:-1.9,minZ:-24.5,maxZ:-19.5,minY:standDeckTop,maxY:standDeckTop+.70},
+ {minX:1.9,maxX:6.4,minZ:-24.5,maxZ:-19.5,minY:standDeckTop,maxY:standDeckTop+.70},
+ {minX:-6.4,maxX:6.4,minZ:-24.55,maxZ:-24.15,minY:standDeckTop,maxY:standDeckTop+1.2},
  // Raised seating benches: each row is an obstacle when approached from the aisle.
  ...[-1,1].flatMap(side=>Array.from({length:4},(_,row)=>{
   const cx=side*29, z=-24.0-row*1.45;
