@@ -665,14 +665,16 @@ const solidBoxes=[
  // Retaining wall wings; the central gap is reserved for the broad staircase.
  {minX:-51,maxX:-5.5,minZ:-18.55,maxZ:-17.25,minY:.15,maxY:standDeckTop},
  {minX:5.5,maxX:51,minZ:-18.55,maxZ:-17.25,minY:.15,maxY:standDeckTop},
- // Raised spectator deck slabs (solid from below; walkable from their top).
- {minX:-51,maxX:-7,minZ:-28.35,maxZ:-17.8,minY:standDeckY-.275,maxY:standDeckTop},
- {minX:7,maxX:51,minZ:-28.35,maxZ:-17.8,minY:standDeckY-.275,maxY:standDeckTop},
- // Raised central announcer podium: side and rear walls leave the central front stair lane open.
- {minX:-6.4,maxX:-1.9,minZ:-24.5,maxZ:-19.5,minY:standDeckTop,maxY:standDeckTop+.70},
- {minX:1.9,maxX:6.4,minZ:-24.5,maxZ:-19.5,minY:standDeckTop,maxY:standDeckTop+.70},
- {minX:-6.4,maxX:6.4,minZ:-24.55,maxZ:-24.15,minY:standDeckTop,maxY:standDeckTop+1.2},
- // Raised seating benches: each row is an obstacle when approached from the aisle.
+ // Raised spectator deck slabs. Their underside is a solid obstacle from field level;
+ // the top remains walkable because a player standing on it has footY == standDeckTop.
+ {minX:-51,maxX:-7,minZ:-28.35,maxZ:-17.8,minY:.12,maxY:standDeckTop},
+ {minX:7,maxX:51,minZ:-28.35,maxZ:-17.8,minY:.12,maxY:standDeckTop},
+ // Raised central announcer podium: block its raised mass from the lower field and side approaches.
+ // The central front access lane remains open for the short podium steps.
+ {minX:-6.4,maxX:-1.9,minZ:-24.5,maxZ:-19.5,minY:.12,maxY:standDeckTop+.70},
+ {minX:1.9,maxX:6.4,minZ:-24.5,maxZ:-19.5,minY:.12,maxY:standDeckTop+.70},
+ {minX:-6.4,maxX:6.4,minZ:-24.55,maxZ:-24.15,minY:.12,maxY:standDeckTop+1.2},
+ // Seating benches block movement at the raised terrace level.
  ...[-1,1].flatMap(side=>Array.from({length:4},(_,row)=>{
   const cx=side*29, z=-24.0-row*1.45;
   return {minX:cx-18.5,maxX:cx+18.5,minZ:z-.62,maxZ:z+.62,minY:standDeckTop,maxY:standDeckTop+1.0+row*.22};
