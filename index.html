@@ -281,63 +281,66 @@ clockRim.position.copy(clockFace.position);clockRim.position.z-=.035;scene.add(c
 box(.055,.48,.07,0,11.05+SCHOOL_LEVEL,-33.61,windowDark);
 box(.36,.055,.07,.16,10.82+SCHOOL_LEVEL,-33.61,windowDark);
 
-// Full-width blue/white canopy above the two spectator banks and central command platform.
+// --- Raised spectator terrace, retaining wall and central access staircase ---
+// Field/track is the lower datum (~0.2m); the spectator concourse is the raised school terrace.
 const standRoofZ=-23.0, standRoofY=7.35, standWidth=102, standDepth=10.5;
-box(standWidth,.24,standDepth,0,standRoofY,standRoofZ,mat(0x315d7b));
+const standDeckY=4.62;
+const standFrontZ=-17.9;
+const standDeckTop=standDeckY+.275;
+// Blue/white canopy roof over the complete spectator seating zone.
+box(standWidth,.24,standDepth,0,standRoofY,-23.0,mat(0x315d7b));
 for(let i=0;i<34;i++){
  const x=-50+i*3.03;
- const stripe=box(2.85,.12,standDepth-.25,x,standRoofY+.18,standRoofZ,i%2?white:blue);
+ const stripe=box(2.85,.12,standDepth-.25,x,standRoofY+.18,-23.0,i%2?white:blue);
  stripe.rotation.x=-.035;
 }
-// Roof supports and the shaded rear of the stands.
-for(let i=0;i<27;i++) cylinder(.11,.13,4.9,-49+i*3.77,4.75,-18.0,trim,scene,8);
-box(100,3.4,1.0,0,2.05,-22.1,mat(0x30383a));
-
-// Central raised command platform (구령대), not a staircase.
-const commandDeckY=4.62, standDeckY=4.62;
-box(15.5,.65,7.2,0,commandDeckY,-22.0,concrete);
-box(14.8,.16,6.7,0,commandDeckY+.40,-22.0,mat(0x777d7b));
-// Simple front fascia beneath the platform.
-// Continuous retaining plinth from the lower sports terrace up to the stand deck:
- // the command platform and spectator banks are physically supported, not floating.
-box(16.0,4.45,.8,0,2.32,-17.9,concrete);
-// Load-bearing piers directly beneath the command deck and each spectator bank.
- // Each pier reaches the ground plane; none of the seating decks is suspended in mid-air.
-for(const x of [-6.8,6.8]){
- for(const z of [-24.8,-19.2]) box(1.0,4.3,1.0,x,2.15,z,concrete);
-}
+// Continuous concrete retaining wall below both spectator banks.
+// The middle is deliberately left open for the broad staircase.
+const wallTop=standDeckTop, wallBottom=.18, wallHeight=wallTop-wallBottom;
+const wallCenterY=(wallTop+wallBottom)/2;
 for(const side of [-1,1]){
- const cx=side*29;
- for(const xoff of [-16,0,16]){
-  for(const z of [-24.8,-19.2]){
-   box(1.0,4.3,1.0,cx+xoff,2.15,z,concrete);
-  }
- }
+ box(41.0,wallHeight,1.25,side*30.5,wallCenterY,standFrontZ,concrete);
+ // Top coping visually joins the wall to the raised terrace deck.
+ box(41.0,.22,1.5,side*30.5,wallTop+.02,standFrontZ,mat(0xb8b9b4));
 }
-
-// Left and right spectator stands. Both decks are level with the command platform.
+// The elevated command platform and spectator decks sit directly on the retained terrace.
+box(15.5,.55,7.2,0,standDeckY,-22.0,concrete);
+box(14.8,.16,6.7,0,standDeckY+.355,-22.0,mat(0x777d7b));
 for(const side of [-1,1]){
  const x=side*29;
  box(39,.55,7.2,x,standDeckY,-22.0,concrete);
- // Tiered seating rows rise toward the rear (school side), while the deck remains level.
+ // Four stepped seating rows, rising toward the school side.
  for(let row=0;row<4;row++){
   const z=-24.0-row*1.45;
   const y=standDeckY+.42+row*.22;
   box(37,.32,1.18,x,y,z,mat(row%2?0x727b7d:0x858b89));
   box(37,.10,.12,x,y+.19,z+.52,trim);
  }
- // Small access stairs at the rear/top of each spectator bank.
+ // Aisle steps across each bank connect the rows.
  for(let step=0;step<5;step++){
   box(5.2,.22,1.05,x,standDeckY+.15+step*.22,-27.0-step*.72,concrete);
  }
 }
-// Two short, two-step connectors between the command platform and the adjacent stands.
-for(const side of [-1,1]){
- for(let step=0;step<2;step++){
-  box(2.2,.20,1.0,side*(8.8+step*1.0),standDeckY-.12+step*.20,-22.0,concrete);
- }
+// Central wide staircase descends from the elevated concourse through the wall opening
+// to the running-track level. Each tread is a solid riser block, not a thin floating slab.
+const stairCount=12, stairWidth=10.0, stairRun=.78, stairRise=(wallTop-.22)/stairCount;
+for(let step=0;step<stairCount;step++){
+ const topY=wallTop-step*stairRise;
+ const h=topY-.20;
+ const z=standFrontZ+.55+(step+.5)*stairRun;
+ box(stairWidth,h,stairRun,0,.20+h/2,z,concrete);
+ // Slightly lighter tread surface makes each step readable from the field.
+ box(stairWidth,.07,stairRun-.04,0,topY-.015,z,mat(0xc5c5bf));
 }
-// No central staircase descends from the command platform onto the running track.
+// Side parapets frame the staircase and meet the retaining wall.
+for(const side of [-1,1]){
+ box(.35,1.05,9.6,side*5.35,wallTop-.48,-12.8,concrete);
+}
+// Canopy supports rise from the retained terrace/deck to the roof.
+for(let i=0;i<27;i++){
+ const x=-49+i*3.77;
+ cylinder(.11,.13,2.55,x,6.02,-18.0,trim,scene,8);
+}
 // Left-hand curved glass wing, based on the rounded red/brown building in the photos.
 schoolBox(18,16.4,17,-48,8.35,-42,brick);
 for(let i=0;i<9;i++){
