@@ -226,6 +226,7 @@ for(let i=0;i<17;i++){
   bush.scale.set(1.0,.72,.82);bush.castShadow=true;bush.receiveShadow=true;scene.add(bush);
  }
 }
+const animatedFoliage=[];
 function pineTree(x,z,scale=1){
  const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);scene.add(g);
  cylinder(.28,.48,5.8,0,2.9,0,trunk,g,9);
@@ -272,6 +273,14 @@ function pineTree(x,z,scale=1){
  leaves.count=index;
  leaves.instanceMatrix.needsUpdate=true;
  if(leaves.instanceColor)leaves.instanceColor.needsUpdate=true;
+ // Cache each leaf transform so gentle wind can animate foliage without moving trunks.
+ const baseMatrices=new Float32Array(index*16), phases=new Float32Array(index), rates=new Float32Array(index);
+ const tempMatrix=new THREE.Matrix4();
+ for(let i=0;i<index;i++){
+  leaves.getMatrixAt(i,tempMatrix);tempMatrix.toArray(baseMatrices,i*16);
+  phases[i]=Math.random()*Math.PI*2;rates[i]=.75+Math.random()*.8;
+ }
+ animatedFoliage.push({mesh:leaves,baseMatrices,phases,rates,count:index,phase:Math.random()*Math.PI*2});
  g.add(leaves);
  // Soft, overlapping foliage pads provide the characteristic layered pine canopy.
  for(let tier=0;tier<4;tier++){
@@ -300,6 +309,24 @@ for(let i=0;i<5;i++){
  const x=-78+i*17,z=-55-(i%2)*8,h=24+(i%3)*8;
  box(12,h,12,x,h/2,z,mat(0x858b91));
  for(let f=0;f<Math.floor(h/3);f++)for(let c=0;c<3;c++)box(2,1.5,.08,x-3.5+c*3.5,f*3+2,z+6.05,glass);
+}
+
+// Solid exterior collision volumes (world-space AABBs).
+// Player movement is resolved independently on X and Z for wall sliding.
+const wallColliders=[
+ {minX:-34.2,maxX:34.2,minZ:-37.6,maxZ:-22.25}, // main school block
+ {minX:-51.2,maxX:-32.8,minZ:-38.2,maxZ:-23.8}, // curved glass wing
+ {minX:-8.7,maxX:8.7,minZ:-22.8,maxZ:-14.5} // entrance projection
+];
+const PLAYER_RADIUS=.58;
+function collidesAt(x,z){
+ return wallColliders.some(b=>x+PLAYER_RADIUS>b.minX&&x-PLAYER_RADIUS<b.maxX&&z+PLAYER_RADIUS>b.minZ&&z-PLAYER_RADIUS<b.maxZ);
+}
+function moveWithCollisions(dx,dz){
+ const nextX=THREE.MathUtils.clamp(camera.position.x+dx,-82,82);
+ const nextZ=THREE.MathUtils.clamp(camera.position.z+dz,-75,82);
+ if(!collidesAt(nextX,camera.position.z))camera.position.x=nextX;
+ if(!collidesAt(camera.position.x,nextZ))camera.position.z=nextZ;
 }
 
 // Warm late-afternoon atmosphere
@@ -379,11 +406,27 @@ function animate(){
    move.normalize();
    const sprint=playMode==='mobile'?sprintTouch:!!(keys.ShiftLeft||keys.ShiftRight);
    const speed=quiet?1.6:(sprint?10:5);
-   camera.position.addScaledVector(move,speed*magnitude*dt);
+   const step=move.clone().multiplyScalar(speed*magnitude*dt);
+   moveWithCollisions(step.x,step.z);
  }
  camera.position.x=THREE.MathUtils.clamp(camera.position.x,-82,82);
  camera.position.z=THREE.MathUtils.clamp(camera.position.z,-75,82);
  camera.position.y=2.1;
+ // Wind animation: each leaf cluster sways subtly with a slightly different phase.
+ const windTime=clock.elapsedTime;
+ for(const foliage of animatedFoliage){
+  const mesh=foliage.mesh,mat4=new THREE.Matrix4(),base=new THREE.Matrix4(),rot=new THREE.Matrix4();
+  const pivot=new THREE.Vector3(),q=new THREE.Quaternion(),scale=new THREE.Vector3();
+  for(let i=0;i<foliage.count;i++){
+   base.fromArray(foliage.baseMatrices,i*16);base.decompose(pivot,q,scale);
+   const sway=Math.sin(windTime*foliage.rates[i]+foliage.phases[i]+foliage.phase)*.045;
+   const gust=Math.sin(windTime*.42+foliage.phase)*.025;
+   const windQ=new THREE.Quaternion().setFromEuler(new THREE.Euler(gust,sway*.35,sway));
+   mat4.compose(pivot,q.clone().multiply(windQ),scale);
+   mesh.setMatrixAt(i,mat4);
+  }
+  mesh.instanceMatrix.needsUpdate=true;
+ }
  camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
  renderer.render(scene,camera);
 }
