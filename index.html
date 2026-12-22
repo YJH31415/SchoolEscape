@@ -308,7 +308,7 @@ box(15.5,.55,7.2,0,standDeckY,-22.0,concrete);
 box(14.8,.16,6.7,0,standDeckY+.355,-22.0,mat(0x777d7b));
  // Distinct central command podium: a raised, level platform (not the field staircase).
  const podiumTop=standDeckTop+.70;
- box(12.8,.28,4.8,0,(standDeckTop+podiumTop)/2,-22.0,mat(0x777d7b));
+ box(12.8,.70,4.8,0,(standDeckTop+podiumTop)/2,-22.0,mat(0x777d7b));
  box(12.8,1.15,.22,0,podiumTop+.57,-24.25,trim);
  for(const side of [-1,1]){
   box(.18,1.0,4.2,side*6.25,podiumTop+.50,-22.0,trim);
@@ -668,12 +668,8 @@ const solidBoxes=[
  // Raised spectator deck slabs (solid from below; walkable from their top).
  {minX:-51,maxX:-7,minZ:-28.35,maxZ:-17.8,minY:standDeckY-.275,maxY:standDeckTop},
  {minX:7,maxX:51,minZ:-28.35,maxZ:-17.8,minY:standDeckY-.275,maxY:standDeckTop},
- // Podium side masses and rear fascia; the center-front gap is reserved for its own short access steps.
- {minX:-6.4,maxX:-1.9,minZ:-24.5,maxZ:-19.5,minY:standDeckTop,maxY:standDeckTop+.70},
- {minX:1.9,maxX:6.4,minZ:-24.5,maxZ:-19.5,minY:standDeckTop,maxY:standDeckTop+.70},
- {minX:-6.5,maxX:6.5,minZ:-24.38,maxZ:-24.12,minY:standDeckTop,maxY:standDeckTop+1.2},
- {minX:-6.4,maxX:-6.1,minZ:-24.1,maxZ:-19.9,minY:standDeckTop,maxY:standDeckTop+1.0},
- {minX:6.1,maxX:6.4,minZ:-24.1,maxZ:-19.9,minY:standDeckTop,maxY:standDeckTop+1.0},
+ // Raised central announcer podium: solid side/rear volume, with a clear south/front stair entrance.
+ {minX:-6.4,maxX:6.4,minZ:-24.5,maxZ:-19.65,minY:standDeckTop,maxY:standDeckTop+.70},
  // Raised seating benches: each row is an obstacle when approached from the aisle.
  ...[-1,1].flatMap(side=>Array.from({length:4},(_,row)=>{
   const cx=side*29, z=-24.0-row*1.45;
@@ -691,11 +687,19 @@ function collidesAt(x,z,footY){
  for(const b of solidBoxes){
   if(overlaps2D(x,z,b,r)&&headY>b.minY+.025&&footY<b.maxY-.025) return true;
  }
- // Canopy columns and staircase side parapets.
+ // Canopy columns: solid only where the player is actually at the raised stand level.
  for(let i=0;i<27;i++){
   const px=-49+i*3.77;
-  if(Math.abs(px)<5.5) continue; // keep the central stair opening clear
-  if(Math.hypot(x-px,z+18.0)<r+.16 && headY>4.7 && footY<7.35) return true;
+  if(Math.abs(px)<5.5) continue;
+  const columnBottom=4.745, columnTop=7.295;
+  if(Math.hypot(x-px,z+18.0)<r+.20 && headY>columnBottom && footY<columnTop) return true;
+ }
+ // The three podium access risers are solid; the stair-height profile lets the player climb them.
+ for(let step=0;step<3;step++){
+  const stepZ=-18.82-step*.34;
+  const stepHeight=(step+1)*.70/3;
+  if(overlaps2D(x,z,{minX:-1.9,maxX:1.9,minZ:stepZ-.19,maxZ:stepZ+.19},r)
+     && headY>standDeckTop && footY<standDeckTop+stepHeight-.04) return true;
  }
  for(const px of [-5.35,5.35]){
   if(Math.abs(x-px)<r+.18 && z>-17.7 && z<-7.8 && headY>.2 && footY<standDeckTop) return true;
@@ -705,9 +709,10 @@ function collidesAt(x,z,footY){
 // Discrete elevation profile: field stair, raised spectator deck, podium and upper campus terrace.
 function stairHeight(x,z){
  // Broad central stair from the athletics-track datum to the retained spectator terrace.
- if(Math.abs(x)<4.85 && z>=-17.55 && z<=-7.95){
-  const t=THREE.MathUtils.clamp((z+7.95)/9.6,0,1);
-  return Math.round(t*12)/12*standDeckTop;
+ if(Math.abs(x)<4.85 && z>=-17.35 && z<=-7.99){
+  // The top landing is at the north/retaining-wall end; descend toward the field (+Z).
+  const t=THREE.MathUtils.clamp((-7.99-z)/9.36,0,1);
+  return Math.round(t*stairCount)/stairCount*standDeckTop;
  }
  // Three short, separate access treads on the podium's south/front edge.
  if(Math.abs(x)<1.75 && z>=-19.85 && z<=-18.65){
@@ -728,6 +733,7 @@ function moveWithCollisions(dx,dz){
  const oldX=camera.position.x,oldZ=camera.position.z;
  const tryMove=(x,z)=>{
   const h=stairHeight(x,z);
+  // Reject the candidate if the player's full vertical capsule overlaps any solid volume.
   return !collidesAt(x,z,h);
  };
  const nextX=THREE.MathUtils.clamp(oldX+dx,-112,112);
