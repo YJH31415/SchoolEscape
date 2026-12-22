@@ -149,7 +149,8 @@ box(220,.65,220,0,-.48,5,mat(0x7d806f));
 box(190,.16,190,0,-.08,5,mat(0x68735f));
 box(118,.75,39,0,3.22,-43,mat(0x85857e));
 box(116,.16,37,0,3.68,-43,concrete);
-// Broad sloped embankment connects the upper school terrace to the lower sports ground.
+// The reference entrance photo shows a rising access road, not one campus-wide ramp.
+// Keep the sports field flat and low; only the broad approach road climbs to the school terrace.
 function terrainRamp(x,width,zTop,zBottom,yTop,yBottom,surface=concrete){
  const g=new THREE.BufferGeometry();
  g.setAttribute('position',new THREE.Float32BufferAttribute([
@@ -159,10 +160,11 @@ function terrainRamp(x,width,zTop,zBottom,yTop,yBottom,surface=concrete){
  g.setIndex([0,2,1,1,2,3]);g.computeVertexNormals();
  const m=new THREE.Mesh(g,surface);m.receiveShadow=true;scene.add(m);
 }
-terrainRamp(0,116,-23,-3,3.7,0,concrete);
-terrainRamp(-18,13,-23,20,3.65,0,asphalt);
-box(92,.12,8,0,3.78,-25,asphalt);
-for(let i=0;i<8;i++) box(.13,.025,3,-18,.09,20+i*6,mat(0xc4b98f));
+terrainRamp(-18,22,-23,-3,3.7,0,asphalt);
+// Low landscaped banks flank the rising driveway and blend into the upper school grounds.
+terrainRamp(-43,28,-23,-3,3.55,0,mat(0x526b43));
+terrainRamp(7,28,-23,-3,3.55,0,mat(0x526b43));
+box(25,.14,4,-18,3.78,-24,concrete);
 
 // --- Main building: five storeys on the raised upper campus terrace ---
 const SCHOOL_LEVEL=3.6;
