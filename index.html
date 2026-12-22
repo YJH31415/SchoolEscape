@@ -663,7 +663,7 @@ function collidesAt(x,z){
  const inCentralStair=Math.abs(x)<5.15 && z>=-17.7 && z<=-7.8;
  for(const side of [-1,1]){
   const minX=side<0?-51:-5.5, maxX=side<0?-5.5:51;
-  if(x+r>minX&&x-r<maxX&&z+r>-18.65&&z-r<-17.15) return true;
+  if(!inCentralStair && x+r>minX&&x-r<maxX&&z+r>-18.65&&z-r<-17.15) return true;
  }
  // Raised spectator deck and seating are solid obstacles from below.
  const footY=camera.position.y-1.7;
