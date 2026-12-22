@@ -281,51 +281,48 @@ clockRim.position.copy(clockFace.position);clockRim.position.z-=.035;scene.add(c
 box(.055,.48,.07,0,11.05+SCHOOL_LEVEL,-33.61,windowDark);
 box(.36,.055,.07,.16,10.82+SCHOOL_LEVEL,-33.61,windowDark);
 
-// Full-width blue-and-white spectator canopy in front of the main building.
-// The roof is shallow and sloped, carried by a regular row of steel columns.
+// Full-width blue/white canopy above the two spectator banks and central command platform.
 const standRoofZ=-23.0, standRoofY=7.35, standWidth=102, standDepth=10.5;
-box(standWidth,.24,standDepth,0,standRoofY,-23.0,mat(0x315d7b));
+box(standWidth,.24,standDepth,0,standRoofY,standRoofZ,mat(0x315d7b));
 for(let i=0;i<34;i++){
  const x=-50+i*3.03;
  const stripe=box(2.85,.12,standDepth-.25,x,standRoofY+.18,standRoofZ,i%2?white:blue);
  stripe.rotation.x=-.035;
 }
-for(let i=0;i<27;i++){
- const x=-49+i*3.77;
- cylinder(.11,.13,4.9,x,4.75,-18.0,trim,scene,8);
-}
-// Spectator stands flank a raised central command platform (구령대).
-// The side seating decks sit at nearly the same elevation as the command platform.
-const standDeckY=4.05, commandDeckY=4.62;
-box(100,1.0,1.0,0,2.15,-12.7,concrete); // front retaining fascia
-// Left and right spectator seating banks; each has stepped bench rows rising toward the canopy.
-for(const side of [-1,1]){
- const x0=side<0?-27:27;
- for(let row=0;row<4;row++){
-  const x=x0+side*row*4.0;
-  const y=standDeckY+row*.24;
-  box(25,.34,1.35,x,y,-22.0-row*.72,mat(row%2?0x727b7d:0x858b89));
-  box(25,.10,.12,x,y+.20,-21.35-row*.72,trim);
- }
- // A short stair run on the upper/back edge of each seating bank.
- for(let step=0;step<5;step++){
-  box(25,.22,1.05,x0+side*7.2,standDeckY+step*.22,-27.0-step*.72,concrete);
- }
-}
-// Central command platform: broad raised deck, not a staircase.
+// Roof supports and the shaded rear of the stands.
+for(let i=0;i<27;i++) cylinder(.11,.13,4.9,-49+i*3.77,4.75,-18.0,trim,scene,8);
+box(100,3.4,1.0,0,2.05,-22.1,mat(0x30383a));
+
+// Central raised command platform (구령대), not a staircase.
+const commandDeckY=4.62, standDeckY=4.62;
 box(15.5,.65,7.2,0,commandDeckY,-22.0,concrete);
 box(14.8,.16,6.7,0,commandDeckY+.40,-22.0,mat(0x777d7b));
-// Small two-step connectors between the command platform and the side spectator stands.
+// Simple front fascia beneath the platform.
+box(16.0,2.0,.8,0,3.25,-17.9,concrete);
+
+// Left and right spectator stands. Both decks are level with the command platform.
 for(const side of [-1,1]){
- for(let step=0;step<2;step++){
-  box(2.4,.22,1.0,side*(8.7+step*.95),standDeckY+.18+step*.20,-22.0,concrete);
+ const x=side*29;
+ box(39,.55,7.2,x,standDeckY,-22.0,concrete);
+ // Tiered seating rows rise toward the rear (school side), while the deck remains level.
+ for(let row=0;row<4;row++){
+  const z=-24.0-row*1.45;
+  const y=standDeckY+.42+row*.22;
+  box(37,.32,1.18,x,y,z,mat(row%2?0x727b7d:0x858b89));
+  box(37,.10,.12,x,y+.19,z+.52,trim);
+ }
+ // Small access stairs at the rear/top of each spectator bank.
+ for(let step=0;step<5;step++){
+  box(5.2,.22,1.05,x,standDeckY+.15+step*.22,-27.0-step*.72,concrete);
  }
 }
-// Central short stair from the command platform down toward the running track.
-for(let step=0;step<4;step++){
- box(7.0,.24,1.05,0,3.95-step*.34,-16.5+step*1.05,concrete);
+// Two short, two-step connectors between the command platform and the adjacent stands.
+for(const side of [-1,1]){
+ for(let step=0;step<2;step++){
+  box(2.2,.20,1.0,side*(8.8+step*1.0),standDeckY-.12+step*.20,-22.0,concrete);
+ }
 }
-
+// No central staircase descends from the command platform onto the running track.
 // Left-hand curved glass wing, based on the rounded red/brown building in the photos.
 schoolBox(18,16.4,17,-48,8.35,-42,brick);
 for(let i=0;i<9;i++){
@@ -447,39 +444,33 @@ function addTrackLane(halfW,halfD,radius,y){
 }
 for(let lane=0;lane<6;lane++) addTrackLane(61-lane*1.75,44-lane*1.75,13-lane*.35,.145);
 
-// --- Basketball courts: directly south of the running track and offset east ---
-// The aerial image shows a compact, rectangular blue hard-court zone attached to the
-// south/east edge of the athletics area, not a large irregular polygon in the centre.
-const courtX=27,courtZ=87,courtW=46,courtD=18;
+// --- Blue basketball area: attached to the south edge of the athletics track ---
+// A compact blue rectangular pad sits immediately beyond the track, aligned to its edge.
+const courtX=24,courtZ=83,courtW=48,courtD=20;
 const courtBlue=new THREE.MeshStandardMaterial({color:0x347fa9,roughness:.94});
 const courtLine=mat(0xf0f1e9),courtFrame=mat(0x30383b);
 box(courtW,.18,courtD,courtX,.12,courtZ,courtBlue);
-// Fine perimeter border and two adjacent basketball practice courts.
 const courtLeft=courtX-courtW/2,courtRight=courtX+courtW/2;
 const courtNear=courtZ-courtD/2,courtFar=courtZ+courtD/2;
 function courtMark(x1,z1,x2,z2){line([[x1,.235,z1],[x2,.235,z2]],0xf1f2eb,.07);}
+// Outer boundary and central divider for the paired practice-court layout visible in the aerial image.
 courtMark(courtLeft,courtNear,courtRight,courtNear);
 courtMark(courtLeft,courtFar,courtRight,courtFar);
 courtMark(courtLeft,courtNear,courtLeft,courtFar);
 courtMark(courtRight,courtNear,courtRight,courtFar);
 courtMark(courtX,courtNear,courtX,courtFar);
 for(const side of [-1,1]){
- const cx=courtX+side*courtW/4;
- const edge=side<0?courtLeft:courtRight;
- const inner=side<0?courtX-courtW/4+3:courtX+courtW/4-3;
- courtMark(inner,courtNear+2,inner,courtFar-2);
- courtMark(edge,courtNear+2,inner,courtNear+2);
- courtMark(edge,courtFar-2,inner,courtFar-2);
- const arc=new THREE.Mesh(new THREE.TorusGeometry(4.2,.065,6,48,Math.PI),courtLine);
- arc.rotation.x=Math.PI/2;arc.position.set(inner,.245,courtZ);scene.add(arc);
- // Hoop and backboard at the outer ends of the two side-by-side practice courts.
- const boardX=edge;
- box(.12,1.05,.12,boardX,3.0,courtZ,courtFrame);
- box(.12,.95,1.55,boardX,3.55,courtZ,mat(0xdde7e8));
- const ring=new THREE.Mesh(new THREE.TorusGeometry(.42,.05,8,24),mat(0xe58b36));
- ring.rotation.y=Math.PI/2;ring.position.set(boardX+(side<0?.48:-.48),3.05,courtZ);scene.add(ring);
+ const halfCenter=courtX+side*courtW/4;
+ const hoopX=courtX+side*(courtW/2-2.2);
+ courtMark(halfCenter,courtNear+1.2,halfCenter,courtFar-1.2);
+ const arc=new THREE.Mesh(new THREE.TorusGeometry(3.2,.06,6,48,Math.PI),courtLine);
+ arc.rotation.x=Math.PI/2;arc.position.set(halfCenter,.245,courtZ);scene.add(arc);
+ // Low-profile hoops/backboards at the outer ends.
+ box(.12,1.0,.12,hoopX,2.9,courtZ,courtFrame);
+ box(.12,.9,1.35,hoopX,3.4,courtZ,mat(0xdde7e8));
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.38,.045,8,24),mat(0xe58b36));
+ ring.rotation.y=Math.PI/2;ring.position.set(hoopX+(side<0?.45:-.45),2.95,courtZ);scene.add(ring);
 }
-box(courtW+3,.12,courtD+3,courtX,.015,courtZ,asphalt);
 // --- Distant urban skyline behind the basketball court ---
 // Multiple depth layers create the dense Korean apartment-city silhouette in reference photo 4.
 const cityFacade=[0x9da6aa,0xb7b9b4,0x858f96,0xc2c1b8,0x747f88].map(c=>mat(c));
@@ -601,15 +592,15 @@ function makeShrub(x,z,scale=1){
  }
 }
 [
- [-66,4,2.0],[-61,21,1.6],[-54,38,1.9],
- [54,11,1.8],[60,28,2.0],[47,43,1.55]
+ [-72,-8,1.8],[-69,18,1.7],[-70,48,1.8],
+ [70,-8,1.8],[72,18,1.7],[70,48,1.8]
 ].forEach((p,i)=>makePineTree(p[0],p[1],p[2],i));
 // Tall pines along the outer boundary and on the raised landscaped slope.
 for(let i=0;i<17;i++) makePineTree(91,-91+i*8.2,1.25+(i%3)*.18,i+17);
 for(let i=0;i<34;i++) makePineTree(-57+i*3.45,111+(i%3)*1.4,.9+(i%4)*.16,i+40);
-// Shrubs are kept outside the football pitch, along the eastern boundary only.
+// Shrubs remain beyond the east track boundary; keep the playing surface completely clear.
 for(let i=0;i<10;i++){
- const x=58+i*1.35,z=39+Math.sin(i*.55)*2.2;
+ const x=66+i*1.1,z=20+Math.sin(i*.55)*2.2;
  makeShrub(x,z,.72+(i%4)*.12);
 }
 // Low ornamental bushes remain beside the approach road, clear of the field.
