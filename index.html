@@ -303,26 +303,30 @@ for(const side of [-1,1]){
  // Top coping visually joins the wall to the raised terrace deck.
  box(45.5,.22,1.5,side*28.25,wallTop+.02,standFrontZ,mat(0xb8b9b4));
 }
-// Elevated command podium: a distinct raised platform, not a staircase.
+// Central announcer podium: a solid raised platform with two stair cut-ins at its field-facing front.
+const podiumTop=standDeckTop+.70;
+const podiumFrontZ=-18.4, podiumBackZ=-25.6;
+const podiumCenterZ=(podiumFrontZ+podiumBackZ)/2;
+const podiumDepth=podiumFrontZ-podiumBackZ;
+// Lower concrete plinth and continuous upper podium deck, split only at the two stair openings.
 box(15.5,.55,7.2,0,standDeckY,-22.0,concrete);
 box(14.8,.16,6.7,0,standDeckY+.355,-22.0,mat(0x777d7b));
-const podiumTop=standDeckTop+.70;
-// Rear body; the two front-side stair channels are kept open.
-box(12.8,.70,3.0,0,(standDeckTop+podiumTop)/2,-22.9,mat(0x777d7b));
-box(12.8,1.15,.22,0,podiumTop+.57,-24.25,trim);
+// Solid raised center of the podium.
+box(5.5,.70,podiumDepth,0,standDeckTop+.35,podiumCenterZ,mat(0x777d7b));
+// Raised outer shoulders frame the stair openings.
 for(const side of [-1,1]){
- box(.18,1.0,2.7,side*6.25,podiumTop+.50,-22.75,trim);
- for(let post=0;post<4;post++) box(.10,.85,.10,side*6.25,podiumTop+.45,-23.7+post*.65,mat(0xb8b9b4));
-}
-// Two short stair flights descend toward the field, starting inside the podium.
-// Their final treads end flush with the podium's front edge.
-for(const side of [-1,1]){
+ box(.85,.70,podiumDepth,side*5.975,standDeckTop+.35,podiumCenterZ,mat(0x777d7b));
+ // Each stair starts inside the podium footprint and descends toward the field.
  for(let step=0;step<3;step++){
-  const h=(3-step)*.70/3, z=-21.1+step*.60;
-  box(2.75,h,.60,side*4.15,standDeckTop+h/2,z,concrete);
-  box(2.75,.055,.56,side*4.15,standDeckTop+h-.012,z,mat(0xc5c5bf));
+  const h=(3-step)*.70/3;
+  const z=podiumBackZ+1.05+step*1.35;
+  box(2.75,h,1.35,side*4.15,standDeckTop+h/2,z,concrete);
+  box(2.75,.055,1.30,side*4.15,standDeckTop+h-.012,z,mat(0xc5c5bf));
  }
+ box(.16,.95,5.9,side*6.32,podiumTop+.43,-22.55,trim);
+ for(let post=0;post<4;post++) box(.10,.85,.10,side*6.32,podiumTop+.38,-24.8+post*1.45,mat(0xb8b9b4));
 }
+box(12.8,.70,.22,0,standDeckTop+.35,podiumBackZ,trim);
 for(const side of [-1,1]){
  const x=side*29;
  box(39,.55,7.2,x,standDeckY,-22.0,concrete);
@@ -671,8 +675,10 @@ const solidBoxes=[
  // the top remains walkable because a player standing on it has footY == standDeckTop.
  {minX:-51,maxX:-7,minZ:-28.35,maxZ:-17.8,minY:.12,maxY:standDeckTop},
  {minX:7,maxX:51,minZ:-28.35,maxZ:-17.8,minY:.12,maxY:standDeckTop},
- // Raised podium rear body; keep both front-side stair channels clear.
- {minX:-6.4,maxX:6.4,minZ:-24.5,maxZ:-21.35,minY:.12,maxY:standDeckTop+.70},
+ // Raised podium center and outer shoulders; two side stair wells remain open.
+ {minX:-2.75,maxX:2.75,minZ:-25.7,maxZ:-18.3,minY:.12,maxY:podiumTop},
+ {minX:-6.4,maxX:-5.55,minZ:-25.7,maxZ:-18.3,minY:.12,maxY:podiumTop},
+ {minX:5.55,maxX:6.4,minZ:-25.7,maxZ:-18.3,minY:.12,maxY:podiumTop},
  // Seating benches block movement at the raised terrace level.
  ...[-1,1].flatMap(side=>Array.from({length:4},(_,row)=>{
   const cx=side*29, z=-24.0-row*1.45;
@@ -697,9 +703,9 @@ function collidesAt(x,z,footY){
   const columnBottom=4.745, columnTop=7.295;
   if(Math.hypot(x-px,z+18.0)<r+.20 && headY>columnBottom && footY<columnTop) return true;
  }
- // Rails beside the two podium stair flights remain solid.
- for(const px of [-5.35,5.35]){
-  if(Math.abs(x-px)<r+.18 && z>-21.2 && z<-19.45 && headY>standDeckTop && footY<podiumTop-.04) return true;
+ // Outer guard rails beside the podium stair openings.
+ for(const px of [-6.32,6.32]){
+  if(Math.abs(x-px)<r+.18 && z>-25.6 && z<-19.0 && headY>standDeckTop && footY<podiumTop-.04) return true;
  }
  return false;
 }
@@ -710,15 +716,16 @@ function stairHeight(x,z){
   const t=THREE.MathUtils.clamp((-28.45-z)/4.96,0,1);
   return rearStairBottom+(1-t)*(rearStairTop-rearStairBottom);
  }
- // Left and right podium stair flights descend toward the field within the podium footprint.
- if((x>=2.55 && x<=5.75 || x<=-2.55 && x>=-5.75) && z>=-21.30 && z<=-19.55){
-  const t=THREE.MathUtils.clamp((z+21.30)/1.75,0,1);
+ // Two side stair flights descend from the podium deck toward the field.
+ if((x>=2.75 && x<=5.55 || x<=-2.75 && x>=-5.55) && z>=-25.0 && z<=-18.3){
+  const t=THREE.MathUtils.clamp((z+25.0)/6.7,0,1);
   return podiumTop-t*.70;
  }
- // Level top of the raised podium body.
- if(Math.abs(x)<6.0 && z>=-24.35 && z<=-21.30) return podiumTop;
- // The forecourt around the podium remains at spectator-deck height.
- if(Math.abs(x)<7.0 && z>-21.30 && z<=-18.4) return standDeckTop;
+ // Solid center and outer shoulders of the raised podium.
+ if(Math.abs(x)<2.75 && z>=-25.7 && z<=-18.3) return podiumTop;
+ if(Math.abs(x)>=5.55 && Math.abs(x)<=6.4 && z>=-25.7 && z<=-18.3) return podiumTop;
+ // Field-side landing, flush with the podium's front edge.
+ if(Math.abs(x)<6.5 && z>-18.3 && z<=-17.8) return standDeckTop;
  // Raised spectator deck behind the retaining wall.
  for(const side of [-1,1]){
   if(x*side>=7.6 && x*side<=50.5 && z>=-28.25 && z<=-18.65) return standDeckTop;
