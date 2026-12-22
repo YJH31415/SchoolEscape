@@ -140,282 +140,227 @@ function box(w,h,d,x,y,z,material, parent=scene){const m=new THREE.Mesh(new THRE
 function cylinder(rt,rb,h,x,y,z,material,parent=scene,segments=8){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,segments),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 function line(points,color=0xffffff,r=.045){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(12,points.length*4),r,6,false),mat(color));scene.add(mesh);return mesh;}
 
-// Ground and sloped approach road
-box(190,.5,190,0,-.35,-10,turf);
-const road=box(27,.18,92,0,-.02,42,asphalt);road.rotation.x=-.015;
-box(29,.12,1.2,0,.08,-2,concrete);
-for(let i=0;i<13;i++){box(.12,.025,3,0,.09,8+i*5,mat(0xb5a77a));}
+// REBUILT SCHOOL EXTERIOR — scaled from the supplied school reference photos.
+// Coordinate plan: main building north (-Z), sports field in front, entrance drive south (+Z).
+// Existing camera, keyboard/touch input, movement and game-state code are intentionally retained.
 
-// Main school: long four-storey facade
-box(68,17,15,0,8.5,-30,pale);
-box(69,.65,15.3,0,17.15,-30,trim);
-box(69,.45,15.3,0,.15,-30,trim);
+// Large site base and surrounding asphalt access
+box(220,.65,220,0,-.48,5,mat(0x7d806f));
+box(190,.16,190,0,-.08,5,mat(0x68735f));
+box(24,.12,82,-18,.015,54,asphalt);                 // main entrance drive
+box(28,.12,14,-18,.02,13,asphalt);                  // forecourt apron
+box(92,.12,8,0,.02,-25,asphalt);                    // service lane behind stands
+for(let i=0;i<8;i++) box(.13,.025,3,-18,.09,20+i*6,mat(0xc4b98f));
+
+// --- Main building: long, four-storey white/grey school block ---
+const schoolWall=mat(0xd5d8d5), schoolSide=mat(0xbfc5c5), facadeTrim=mat(0x727b7e);
+const windowGlass=new THREE.MeshStandardMaterial({color:0x477184,metalness:.24,roughness:.2});
+const windowDark=mat(0x26343b);
+box(78,16.8,18,0,8.55,-43,schoolWall);
+box(79,.55,18.4,0,17.15,-43,facadeTrim);
+box(79,.42,18.4,0,.18,-43,schoolSide);
+box(.35,16.3,.35,-38,8.6,-34.0,facadeTrim);
+box(.35,16.3,.35,38,8.6,-34.0,facadeTrim);
+
+// Repeated horizontal window bands on the field-facing elevation.
 for(let floor=0;floor<4;floor++){
-  const y=3.0+floor*3.65;
-  box(68,.16,.12,0,y-1.45,-22.38,trim);
-  for(let i=0;i<22;i++){
-    const x=-32.2+i*3.05;
-    box(2.45,1.65,.16,x,y,-22.35,glass);
-    box(2.58,.12,.22,x,y+.88,-22.32,trim);
-    box(2.58,.12,.22,x,y-.88,-22.32,trim);
-    box(.10,1.8,.22,x,y,-22.30,trim);
-  }
-}
-// Entrance projection and canopy
-box(17,5.3,5,0,3.0,-20,pale);
-box(18,.3,6,0,5.8,-17.1,trim);
-for(let x=-7;x<=7;x+=2.8){box(.12,3.7,.12,x,2,-17,trim);}
-box(15,.12,4.2,0,5.98,-15.2,blue);
-for(let i=0;i<15;i++) box(.95,.05,4.15,-6.55+i*.94,6.07,-15.2,i%2?white:blue);
-
-// Curved glass wing on left, approximated with segmented facade
-box(18,17,14,-42,8.5,-31,brick);
-for(let i=0;i<7;i++){
-  const a=Math.PI*.12+i*(Math.PI*.76/6);
-  const x=-42+10*Math.cos(a),z=-31+8*Math.sin(a);
-  const win=box(3.0,14,.22,x,9.0,z,glass);
-  win.rotation.y=-a+Math.PI/2;
-}
-box(18,.45,14,-42,17.1,-31,trim);
-box(19,.5,14,-42,.15,-31,trim);
-for(let i=0;i<7;i++){box(.13,14,.18,-49.5+i*2.5,9,-23.75,trim);}
-
-// Schoolyard canopy stands and field
-box(88,.25,54,0,.0,2,turf);
-for(let i=0;i<18;i++){
-  const x=-43+i*5.05;
-  box(.12,3.1,.12,x,1.6,-8,trim);
-}
-for(let i=0;i<17;i++){
-  const x=-42.5+i*5.05;
-  const stripe=box(5.0,.12,9,x,3.25,-8,i%2?blue:white);
-  stripe.rotation.x=.04;
-}
-const field=box(83,.08,48,0,.16,7,turf);field.receiveShadow=true;
-
-// Dense individual grass blades. Instancing keeps the draw-call count low.
-function makeBladeGeometry(width,height){
- const geo=new THREE.BufferGeometry();
- const vertices=[
-  -width/2,0,0, width/2,0,0, 0,height,0,
-  0,0,-width/3, 0,0,width/3, 0,height,0
- ];
- geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
- geo.setIndex([0,1,2,3,4,5]);geo.computeVertexNormals();return geo;
-}
-function addGrassBlades(){
- const mobile=matchMedia('(max-width: 700px)').matches;
- const count=mobile?18000:42000;
- const geo=makeBladeGeometry(.055,.18);
- const material=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,side:THREE.DoubleSide});
- const blades=new THREE.InstancedMesh(geo,material,count);
- blades.castShadow=false;blades.receiveShadow=true;
- const dummy=new THREE.Object3D();
- const colors=[0x477f3c,0x5b9143,0x2f6838,0x719b4c,0x3c7438,0x8a9b4a];
- for(let i=0;i<count;i++){
-  const x=-41+Math.random()*82,z=-16.5+Math.random()*47;
-  dummy.position.set(x,.225,z);
-  dummy.rotation.set((Math.random()-.5)*.22,Math.random()*Math.PI*2,(Math.random()-.5)*.22);
-  const s=.65+Math.random()*.95;dummy.scale.set(s,s,s);
-  dummy.updateMatrix();blades.setMatrixAt(i,dummy.matrix);
-  blades.setColorAt(i,new THREE.Color(colors[Math.floor(Math.random()*colors.length)]));
+ const y=2.55+floor*3.85;
+ box(76,.13,.18,0,y-1.45,-33.88,facadeTrim);
+ for(let i=0;i<24;i++){
+  const x=-36.5+i*3.17;
+  box(2.35,1.78,.13,x,y,-33.82,windowGlass);
+  box(2.48,.10,.20,x,y+.94,-33.78,windowDark);
+  box(2.48,.10,.20,x,y-.94,-33.78,windowDark);
+  box(.09,1.9,.2,x,y,-33.77,facadeTrim);
  }
- blades.instanceMatrix.needsUpdate=true;
- if(blades.instanceColor)blades.instanceColor.needsUpdate=true;
- scene.add(blades);
 }
-addGrassBlades();
-function fieldLine(x1,z1,x2,z2){line([[x1,.23,z1],[x2,.23,z2]],0xe9e8d7,.055);}
-fieldLine(-40,-15,40,-15);fieldLine(-40,29,40,29);fieldLine(-40,-15,-40,29);fieldLine(40,-15,40,29);
-const circle=new THREE.Mesh(new THREE.TorusGeometry(7,.055,6,64),white);circle.rotation.x=Math.PI/2;circle.position.set(0,.24,7);scene.add(circle);
-fieldLine(0,-15,0,29);
+// Side elevations: restrained rows of windows, so the building reads as a volume.
+for(const sideX of [-39.12,39.12]){
+ for(let floor=0;floor<4;floor++) for(let j=0;j<4;j++){
+  box(.14,1.55,2.6,sideX,2.7+floor*3.85,-49+j*4.1,windowGlass);
+ }
+}
+
+// Main entrance lobby: projecting lower volume, glazed doors and a blue/white canopy.
+box(21,6.4,7.2,-3,3.25,-31.0,schoolSide);
+box(21.4,.35,7.5,-3,6.55,-31.0,facadeTrim);
+box(15.8,4.4,.16,-3,2.65,-27.32,windowGlass);
+for(let i=0;i<8;i++) box(.12,4.3,.2,-10.2+i*2.05,2.65,-27.2,facadeTrim);
+box(19,.18,5.4,-3,6.85,-27.1,blue);
+for(let i=0;i<19;i++){
+ const panel=box(.98,.08,5.35,-12+i*1.0,6.96,-27.1,i%2?white:blue);
+ panel.rotation.z=.018*Math.sin(i);
+}
+
+// Left-hand curved glass wing, based on the rounded red/brown building in the photos.
+box(18,16.4,17,-48,8.35,-42,brick);
+for(let i=0;i<9;i++){
+ const angle=-Math.PI*.43+i*(Math.PI*.86/8);
+ const x=-48+9.2*Math.sin(angle), z=-36.0-8.4*Math.cos(angle);
+ const pane=box(2.75,14.2,.22,x,8.9,z,windowGlass);
+ pane.rotation.y=angle;
+ box(.12,14.5,.28,x+Math.cos(angle)*1.36,8.9,z-Math.sin(angle)*1.36,facadeTrim);
+}
+box(18.8,.5,17.2,-48,16.75,-42,facadeTrim);
+box(18.8,.45,17.2,-48,.2,-42,schoolSide);
+// Short connector wing links the curved volume to the main block.
+box(12,14,12,-34,7.2,-42,schoolSide);
+for(let floor=0;floor<4;floor++) for(let j=0;j<3;j++)
+ box(2.6,1.55,.16,-38+j*3.6,2.6+floor*3.25,-35.88,windowGlass);
+
+// --- Football field and athletics track ---
+const fieldCenterZ=12, fieldW=88, fieldD=54;
+box(108,.22,74,0,.015,fieldCenterZ,mat(0x98594b));   // red running-track apron
+box(88,.12,54,0,.18,fieldCenterZ,turf);             // artificial turf
+// Alternating broad turf mowing bands.
+for(let i=0;i<11;i++){
+ const stripe=box(8,.018,53.5,-40+i*8,.252,fieldCenterZ,
+  new THREE.MeshStandardMaterial({color:i%2?0x477c43:0x356c3b,roughness:1}));
+ stripe.receiveShadow=true;
+}
+// Football pitch markings and penalty boxes.
+const zN=fieldCenterZ-fieldD/2+2.5,zS=fieldCenterZ+fieldD/2-2.5;
+const xL=-fieldW/2+2.5,xR=fieldW/2-2.5;
+fieldLine(xL,zN,xR,zN);fieldLine(xL,zS,xR,zS);
+fieldLine(xL,zN,xL,zS);fieldLine(xR,zN,xR,zS);
+fieldLine(0,zN,0,zS);
+const centerCircle=new THREE.Mesh(new THREE.TorusGeometry(8,.065,6,72),white);
+centerCircle.rotation.x=Math.PI/2;centerCircle.position.set(0,.27,fieldCenterZ);scene.add(centerCircle);
+for(const side of [-1,1]){
+ const goalZ=fieldCenterZ+side*19;
+ const boxZ=fieldCenterZ+side*17;
+ fieldLine(-18,side<0?zN+2:zS-2,18,side<0?zN+2:zS-2);
+ fieldLine(-18,side<0?zN+2:zS-2,-18,goalZ);
+ fieldLine(18,side<0?zN+2:zS-2,18,goalZ);
+}
 function goal(x,z,dir=1){
- const g=new THREE.Group();scene.add(g);
- const y=.18,w=7,h=2.5;
- const back=z+dir*1.8;
- const posts=[[-w/2,0,0],[w/2,0,0],[-w/2,h,0],[w/2,h,0]];
- line([[x-w/2,y,z],[x-w/2,y+h,z],[x+w/2,y+h,z],[x+w/2,y,z]],0xe8e8df,.09);
- line([[x-w/2,y,z],[x-w/2,y+h,back],[x+w/2,y+h,back],[x+w/2,y,back]],0xbfc6c1,.035);
- line([[x-w/2,y,z],[x+w/2,y,z]],0xe8e8df,.08);
+ const y=.28,w=7.2,h=2.55,back=z+dir*2.0;
+ line([[x-w/2,y,z],[x-w/2,y+h,z],[x+w/2,y+h,z],[x+w/2,y,z]],0xe9e9e1,.085);
+ line([[x-w/2,y,z],[x-w/2,y+h,back],[x+w/2,y+h,back],[x+w/2,y,back]],0xd5d9d3,.035);
+ line([[x-w/2,y,z],[x+w/2,y,z]],0xe9e9e1,.075);
 }
-goal(-31,-14,1);goal(31,28,-1);
+goal(0,zN+1,1);goal(0,zS-1,-1);
 
-// Track on the right side
-const track=box(10,.12,53,49,.08,7,mat(0x9a594b));
-for(let i=0;i<5;i++)box(.08,.03,53,45+i*2,.16,7,white);
+// Track lanes: continuous rounded-rectangle perimeter, visually distinct from the field.
+for(let lane=0;lane<5;lane++){
+ const inset=lane*1.65;
+ const x=-52+inset,z=fieldCenterZ-35+inset,w=104-2*inset,d=70-2*inset;
+ line([[x+w*.18,.15,z],[x+w*.82,.15,z],[x+w,.15,z+d*.22],
+       [x+w,.15,z+d*.78],[x+w*.82,.15,z+d],[x+w*.18,.15,z+d],
+       [x,.15,z+d*.78],[x,.15,z+d*.22],[x+w*.18,.15,z]],0xe5d8c8,.045);
+}
 
-// Entry landscaping: stone border, shrubs and pine trees
-for(let i=0;i<17;i++){
- const x=17+i*2.15,z=38+Math.sin(i*.45)*2;
- const s=.65+(i%3)*.16;
- const b=box(1.8*s,1.1*s,1.1*s,x,.5,z,stone);b.rotation.y=i*.4;
- for(let k=0;k<4;k++){
-  const bush=new THREE.Mesh(new THREE.IcosahedronGeometry(1.0*s,2),hedge);
-  bush.position.set(x+(k-1.5)*.48,.8*s+1+(k%2)*.18,z+Math.sin(k*2)*.25);
-  bush.scale.set(1.0,.72,.82);bush.castShadow=true;bush.receiveShadow=true;scene.add(bush);
+// Blue basketball / multi-purpose court at the far-right edge of the grounds.
+box(24,.14,17,62,.12,-10,blue);
+for(const x of [50,74]) for(const z of [-18.5,-1.5]){
+ box(.16,.035,.16,x,.22,z,white);
+}
+line([[50,.22,-18.5],[74,.22,-18.5],[74,.22,-1.5],[50,.22,-1.5],[50,.22,-18.5]],0xf1f2e9,.055);
+line([[62,.23,-18.5],[62,.23,-1.5]],0xf1f2e9,.05);
+const hoopMat=mat(0xe7e8e3);
+for(const x of [52,72]){
+ box(.16,3.0,.16,x,1.65,x===52?-19:-.5,trim);
+ box(1.7,1.0,.12,x,3.1,x===52?-19:-.5,hoopMat);
+}
+
+// --- Covered spectator stand along the school-side edge of the field ---
+box(88,.35,7.4,0,1.0,-18.8,mat(0x77766e));        // stand foundation
+for(let row=0;row<5;row++){
+ box(84,.42,1.05,0,1.45+row*.48,-21.7+row*1.05,mat(row%2?0x77766e:0x918d83));
+}
+for(let x=-43;x<=43;x+=5.4){
+ cylinder(.10,.13,4.5,x,3.2,-18.8,trim,scene,8);
+}
+box(89,.22,9.5,0,5.55,-20.4,trim);
+for(let i=0;i<36;i++){
+ const x=-43.5+i*2.48;
+ const strip=box(2.43,.13,9.35,x,5.72,-20.4,i%2?white:blue);
+ strip.rotation.z=.012*Math.sin(i*.5);
+}
+// Metal railing in front of the seating.
+box(88,.12,.12,0,2.0,-15.2,trim);
+for(let x=-43;x<=43;x+=2.7) box(.07,1.0,.07,x,1.55,-15.2,trim);
+
+// --- Entry approach, stone planters and clipped pines ---
+box(15,.12,65,-18,.12,52,asphalt);
+box(17,.16,2,-18,.18,21,concrete);
+for(let side of [-1,1]){
+ const x=-18+side*10.2;
+ box(.65,.45,54,x,.36,49,brick);
+ for(let i=0;i<13;i++){
+  const z=25+i*4.1;
+  const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.62+(i%3)*.12,1),stone);
+  rock.position.set(x+side*.15,.62,z);rock.scale.set(1.35,.72,1);rock.rotation.y=i*.71;
+  rock.castShadow=true;scene.add(rock);
  }
+}
+// Low brick retaining wall and shaped shrub beds.
+for(let i=0;i<16;i++){
+ const z=22+i*2.5;
+ box(1.25,.65,2.45,-29,.35,z,brick);
+ const shrub=new THREE.Mesh(new THREE.IcosahedronGeometry(1.0,2),hedge);
+ shrub.position.set(-29,.95,z);shrub.scale.set(1.3,.7,.85);shrub.castShadow=true;scene.add(shrub);
 }
 const animatedFoliage=[];
-// A tapered, gently curved 3D needle mesh. Each instance is a real needle-like
-// blade rather than a primitive cone or a spherical foliage placeholder.
-function makeNeedleGeometry(){
- const sides=5, rings=5, length=1.05;
- const positions=[],indices=[];
- for(let j=0;j<=rings;j++){
-  const t=j/rings;
-  const radius=(.026*(1-t)+.0015)*Math.pow(Math.sin(Math.PI*(t*.88+.06)),.28);
-  const bend=.11*t*t;
-  for(let k=0;k<sides;k++){
-   const a=k/sides*Math.PI*2;
-   positions.push(Math.cos(a)*radius+bend, t*length, Math.sin(a)*radius);
-  }
- }
- for(let j=0;j<rings;j++)for(let k=0;k<sides;k++){
-  const a=j*sides+k,b=j*sides+(k+1)%sides;
-  const d=(j+1)*sides+k,e=(j+1)*sides+(k+1)%sides;
-  indices.push(a,d,b,b,d,e);
- }
- const geo=new THREE.BufferGeometry();
- geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
- geo.setIndex(indices);geo.computeVertexNormals();return geo;
-}
-const needleGeo=makeNeedleGeometry();
-// Build a naturally tapered, subtly crooked branch from a smooth curve.
-function organicWood(points,startRadius,endRadius,material,parent,seed=0){
- const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)),false,'centripetal');
- const tubularSegments=Math.max(10,points.length*5),radialSegments=8;
- const frames=curve.computeFrenetFrames(tubularSegments,false);
- const positions=[],indices=[];
- for(let i=0;i<=tubularSegments;i++){
-  const t=i/tubularSegments,center=curve.getPointAt(t);
-  const taper=Math.pow(1-t,.82);
-  const radius=endRadius+(startRadius-endRadius)*taper;
-  const organic=1+.055*Math.sin(t*19+seed)+.025*Math.sin(t*37+seed*2);
-  for(let j=0;j<radialSegments;j++){
-   const a=j/radialSegments*Math.PI*2;
-   const offset=frames.normals[i].clone().multiplyScalar(Math.cos(a)*radius*organic)
-    .addScaledVector(frames.binormals[i],Math.sin(a)*radius*organic);
-   positions.push(center.x+offset.x,center.y+offset.y,center.z+offset.z);
-  }
- }
- for(let i=0;i<tubularSegments;i++)for(let j=0;j<radialSegments;j++){
-  const a=i*radialSegments+j,b=i*radialSegments+(j+1)%radialSegments;
-  const d=(i+1)*radialSegments+j,e=(i+1)*radialSegments+(j+1)%radialSegments;
-  indices.push(a,b,d,b,e,d);
- }
- const geo=new THREE.BufferGeometry();
- geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
- geo.setIndex(indices);geo.computeVertexNormals();
- const mesh=new THREE.Mesh(geo,material);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);
- return mesh;
-}
 function pineTree(x,z,scale=1){
  const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);scene.add(g);
- // Give every tree its own silhouette: height, trunk lean, branch tiers and crown spread vary.
- const seed=Math.abs(Math.sin(x*12.71+z*5.37))*1000;
- const height=5.25+(seed%125)/100;
- const leanX=(Math.sin(seed*1.7)-.5)*.34,leanZ=(Math.cos(seed*.9)-.5)*.28;
- const tiers=4+Math.floor(seed%3),crownSpread=2.65+(seed%90)/100;
- const trunkPoints=[];
- for(let j=0;j<=6;j++){
-  const t=j/6;
-  trunkPoints.push([leanX*t*t+Math.sin(seed+t*8)*.045*t,height*t,leanZ*t*t+Math.cos(seed+t*7)*.035*t]);
+ const height=5.4+(Math.abs(Math.sin(x*3.1+z))*1.2);
+ cylinder(.22,.42,height*.72,x*0,0,0,trunk,g,9).position.y=height*.36;
+ // Distinct tiered, flattened evergreen crowns rather than round generic trees.
+ for(let tier=0;tier<4;tier++){
+  const y=height*(.40+tier*.14),radius=(2.9-tier*.42);
+  const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1,2),pine);
+  crown.position.set(Math.sin(x+z)*.12,y,Math.cos(x-z)*.12);
+  crown.scale.set(radius,.62,radius*.82);crown.rotation.y=tier*.42;
+  crown.castShadow=true;crown.receiveShadow=true;g.add(crown);
  }
- organicWood(trunkPoints,.34+(seed%20)/100,.035,trunk,g,seed);
- const mobile=matchMedia('(max-width: 700px)').matches;
- const leafCount=mobile?1250:2300;
- const needleMat=new THREE.MeshStandardMaterial({
-  color:0xffffff,roughness:.82,metalness:0,side:THREE.DoubleSide
- });
- const leaves=new THREE.InstancedMesh(needleGeo,needleMat,leafCount);
- leaves.castShadow=false;leaves.receiveShadow=false;
- const dummy=new THREE.Object3D();
- const leafColors=[0x183f28,0x245333,0x315f38,0x3e7040,0x527d45,0x6b8c4c,0x29472d];
- let index=0;
- for(let tier=0;tier<tiers;tier++){
-  const tierT=.38+tier/(tiers-1)*.55;
-  const y=height*tierT,spread=crownSpread*(1-tier/(tiers+1)*.58);
-  const branchCount=7+Math.floor((seed+tier*3)%4);
-  for(let j=0;j<branchCount;j++){
-   const a=j/branchCount*Math.PI*2+tier*.39;
-   const length=spread*(.68+Math.random()*.48);
-   const bx=Math.cos(a),bz=Math.sin(a);
-   const droop=.12+Math.random()*.38;
-   // Uneven, gently arched limbs grow from the trunk and turn slightly downward.
-   organicWood([
-    [leanX*tierT*.7+bx*.12,y-.10,leanZ*tierT*.7+bz*.12],
-    [leanX*tierT*.7+bx*length*.30,y+.10+(Math.random()-.5)*.22,bz*length*.30+leanZ*tierT*.7],
-    [leanX*tierT*.7+bx*length*.64,y+.02-droop*.25,bz*length*.64+leanZ*tierT*.7],
-    [leanX*tierT*.7+bx*length*.91,y-.16-droop,bz*length*.91+leanZ*tierT*.7]
-   ],.105,.012,trunk,g,tier*31+j);
-   // Needles emerge in small, irregular bundles along each branch.
-   const perBranch=Math.ceil(leafCount/(tiers*branchCount));
-   for(let k=0;k<perBranch&&index<leafCount;k++){
-    const t=.12+Math.random()*.88;
-    const angle=a+(Math.random()-.5)*1.25;
-    const radius=length*(.12+t*.78);
-    const px=Math.cos(angle)*radius,pz=Math.sin(angle)*radius;
-    const py=y+(Math.random()-.5)*.22;
-    const outward=new THREE.Vector3(
-     Math.cos(angle)*(.65+Math.random()*.5),
-     -.12+Math.random()*.42,
-     Math.sin(angle)*(.65+Math.random()*.5)
-    ).normalize();
-    // Fan several slender needles around the branch axis, with varied lengths.
-    const fan=(Math.random()-.5)*1.35;
-    const tangent=new THREE.Vector3(-Math.sin(angle),0,Math.cos(angle));
-    outward.addScaledVector(tangent,fan).normalize();
-    dummy.position.set(px,py,pz);
-    dummy.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),outward);
-    const s=.55+Math.random()*.72;
-    dummy.scale.set(.72+Math.random()*.5,s,.72+Math.random()*.5);
-    dummy.rotateY(Math.random()*Math.PI*2);
-    dummy.updateMatrix();leaves.setMatrixAt(index,dummy.matrix);
-    leaves.setColorAt(index,new THREE.Color(leafColors[Math.floor(Math.random()*leafColors.length)]));
-    index++;
-   }
-  }
- }
- leaves.count=index;
- leaves.instanceMatrix.needsUpdate=true;
- if(leaves.instanceColor)leaves.instanceColor.needsUpdate=true;
- const baseMatrices=new Float32Array(index*16),phases=new Float32Array(index),rates=new Float32Array(index);
- const tempMatrix=new THREE.Matrix4();
- for(let i=0;i<index;i++){
-  leaves.getMatrixAt(i,tempMatrix);tempMatrix.toArray(baseMatrices,i*16);
-  phases[i]=Math.random()*Math.PI*2;rates[i]=.7+Math.random()*.9;
- }
- animatedFoliage.push({mesh:leaves,baseMatrices,phases,rates,count:index,phase:Math.random()*Math.PI*2});
- g.add(leaves);
  return g;
 }
-pineTree(-58,34,2.1);pineTree(-50,48,1.7);pineTree(31,43,1.8);pineTree(43,49,2.1);pineTree(57,35,1.7);pineTree(62,17,1.25);
-for(let i=0;i<10;i++){pineTree(20+i*3,55+(i%2)*3,.65+(i%3)*.12);}
+// Rows of carefully spaced pines echo the photographed drive and field perimeter.
+for(let i=0;i<10;i++){
+ pineTree(-34,23+i*4.0,1.05+(i%3)*.12);
+ pineTree(1+i*3.1,52+(i%2)*2,.9+(i%3)*.12);
+}
+for(let i=0;i<9;i++) pineTree(54+i*3.2,35+(i%2)*2,.85+(i%3)*.1);
+for(let i=0;i<7;i++) pineTree(-57+i*2.7,-3,.9+(i%2)*.12);
 
-// Stone school marker
-box(1.7,4.2,1.0,9,2.1,36,mat(0xb4ad92));
-box(2.0,.2,1.2,9,4.25,36,trim);
-// Lamp posts
-for(const x of [-13,13]){
- cylinder(.12,.18,5,x,2.5,31,trim);
- cylinder(.45,.25,.35,x,5.15,31,mat(0xd8c9a3),scene,12);
- const glow=new THREE.PointLight(0xffd69b,1.1,18);glow.position.set(x,5.2,31);scene.add(glow);
+// Main gate marker and stone sign near the approach.
+box(2.0,3.8,1.1,-7,1.9,26,stone);
+box(2.2,.18,1.25,-7,3.85,26,trim);
+for(const x of [-27,-9]){
+ cylinder(.10,.16,4.7,x,2.35,34,trim,scene,10);
+ const lamp=new THREE.Mesh(new THREE.SphereGeometry(.32,12,10),mat(0xe7d9b5));
+ lamp.position.set(x,4.85,34);scene.add(lamp);
 }
 
-// Distant skyline blocks
-for(let i=0;i<5;i++){
- const x=-78+i*17,z=-55-(i%2)*8,h=24+(i%3)*8;
- box(12,h,12,x,h/2,z,mat(0x858b91));
- for(let f=0;f<Math.floor(h/3);f++)for(let c=0;c<3;c++)box(2,1.5,.08,x-3.5+c*3.5,f*3+2,z+6.05,glass);
+// Background urban context: apartment towers and low-rise city blocks.
+const skylineMat=[0x92999d,0xaaaead,0x7d878d,0xb5b6ad].map(c=>mat(c));
+for(let i=0;i<12;i++){
+ const x=-100+i*18,z=-72-(i%3)*9,h=24+(i%4)*8,w=10+(i%3)*3;
+ box(w,h,12,x,h/2,z,skylineMat[i%skylineMat.length]);
+ for(let floor=0;floor<Math.floor(h/3);floor++) for(let col=0;col<3;col++)
+  box(1.9,1.35,.08,x-w*.34+col*w*.34,floor*3+2,z+6.08,glass);
 }
+for(let i=0;i<9;i++){
+ const x=-92+i*23,z=86+(i%2)*8,h=17+(i%4)*5;
+ box(13,h,13,x,h/2,z,skylineMat[(i+1)%skylineMat.length]);
+}
+
+// Soft, late-afternoon atmosphere retained, with the campus now occupying a wider site.
+const skyGeo=new THREE.SphereGeometry(450,24,16);
+const skyMat=new THREE.MeshBasicMaterial({color:0xc18b70,side:THREE.BackSide});
+const sky=new THREE.Mesh(skyGeo,skyMat);scene.add(sky);
+const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(4,16,12),new THREE.MeshBasicMaterial({color:0xffc27b}));
+sunDisc.position.set(-95,28,-100);scene.add(sunDisc);
 
 // Solid exterior collision volumes (world-space AABBs).
 // Player movement is resolved independently on X and Z for wall sliding.
 const wallColliders=[
- {minX:-34.2,maxX:34.2,minZ:-37.6,maxZ:-22.25}, // main school block
- {minX:-51.2,maxX:-32.8,minZ:-38.2,maxZ:-23.8}, // curved glass wing
- {minX:-8.7,maxX:8.7,minZ:-22.8,maxZ:-14.5} // entrance projection
-];
+ {minX:-39.5,maxX:39.5,minZ:-52.2,maxZ:-33.8}, // main school block
+ {minX:-58.0,maxX:-38.0,minZ:-51.0,maxZ:-33.0}, // curved glass wing
+ {minX:-13.8,maxX:7.8,minZ:-34.8,maxZ:-27.1}, // entrance lobby
+ {minX:-40.0,maxX:-28.0,minZ:-49.0,maxZ:-35.0} // connector wing
+;
 const PLAYER_RADIUS=.58;
 function collidesAt(x,z){
  return wallColliders.some(b=>x+PLAYER_RADIUS>b.minX&&x-PLAYER_RADIUS<b.maxX&&z+PLAYER_RADIUS>b.minZ&&z-PLAYER_RADIUS<b.maxZ);
