@@ -231,40 +231,53 @@ for(let floor=0;floor<4;floor++) for(let j=0;j<3;j++)
  schoolBox(2.6,1.55,.16,-38+j*3.6,2.6+floor*3.25,-35.88,windowGlass);
 
 // --- Football field and athletics track ---
-function fieldLine(x1,z1,x2,z2){line([[x1,.27,z1],[x2,.27,z2]],0xe9e8d7,.055);}
-const fieldCenterZ=12, fieldW=88, fieldD=54;
-box(108,.22,74,0,.015,fieldCenterZ,mat(0x98594b));   // red running-track apron
-box(88,.12,54,0,.18,fieldCenterZ,turf);             // artificial turf
-// Alternating broad turf mowing bands.
-for(let i=0;i<11;i++){
- const stripe=box(8,.018,53.5,-40+i*8,.252,fieldCenterZ,
-  new THREE.MeshStandardMaterial({color:i%2?0x477c43:0x356c3b,roughness:1}));
- stripe.receiveShadow=true;
+// A single continuous red rounded-rectangle track surrounds the green pitch.
+// The two surfaces are separate shapes, so turf cannot spill over the track.
+const fieldCenterZ=12;
+function roundedRectShape(w,d,r){
+ const hw=w/2,hd=d/2,r=Math.min(r,hw,hd);
+ const sh=new THREE.Shape();
+ sh.moveTo(-hw+r,-hd);
+ sh.lineTo(hw-r,-hd);sh.quadraticCurveTo(hw,-hd,hw,-hd+r);
+ sh.lineTo(hw,hd-r);sh.quadraticCurveTo(hw,hd,hw-r,hd);
+ sh.lineTo(-hw+r,hd);sh.quadraticCurveTo(-hw,hd,-hw,hd-r);
+ sh.lineTo(-hw,-hd+r);sh.quadraticCurveTo(-hw,-hd,-hw+r,-hd);
+ return sh;
 }
-// Football pitch markings and penalty boxes.
-const zN=fieldCenterZ-fieldD/2+2.5,zS=fieldCenterZ+fieldD/2-2.5;
-const xL=-fieldW/2+2.5,xR=fieldW/2-2.5;
+function roundedSurface(w,d,r,y,material){
+ const geometry=new THREE.ShapeGeometry(roundedRectShape(w,d,r),8);
+ const mesh=new THREE.Mesh(geometry,material);
+ mesh.rotation.x=-Math.PI/2;mesh.position.set(0,y,fieldCenterZ);
+ mesh.receiveShadow=true;scene.add(mesh);return mesh;
+}
+function roundedTrackRing(){
+ const sh=roundedRectShape(108,74,16);
+ const hole=roundedRectShape(88,54,8);
+ sh.holes.push(hole);
+ const geometry=new THREE.ShapeGeometry(sh,12);
+ const mesh=new THREE.Mesh(geometry,mat(0x98594b));
+ mesh.rotation.x=-Math.PI/2;mesh.position.set(0,.14,fieldCenterZ);
+ mesh.receiveShadow=true;scene.add(mesh);
+}
+roundedTrackRing();
+roundedSurface(88,54,8,.205,turf);
+// Pitch markings remain fully inside the turf boundary.
+function fieldLine(x1,z1,x2,z2){line([[x1,.27,z1],[x2,.27,z2]],0xe9e8d7,.055);}
+const fieldW=78,fieldD=44;
+const zN=fieldCenterZ-fieldD/2,zS=fieldCenterZ+fieldD/2;
+const xL=-fieldW/2,xR=fieldW/2;
 fieldLine(xL,zN,xR,zN);fieldLine(xL,zS,xR,zS);
 fieldLine(xL,zN,xL,zS);fieldLine(xR,zN,xR,zS);
 fieldLine(0,zN,0,zS);
-const centerCircle=new THREE.Mesh(new THREE.TorusGeometry(8,.065,6,72),white);
+const centerCircle=new THREE.Mesh(new THREE.TorusGeometry(7,.065,6,72),white);
 centerCircle.rotation.x=Math.PI/2;centerCircle.position.set(0,.27,fieldCenterZ);scene.add(centerCircle);
 for(const side of [-1,1]){
- const goalZ=fieldCenterZ+side*19;
- const boxZ=fieldCenterZ+side*17;
- fieldLine(-18,side<0?zN+2:zS-2,18,side<0?zN+2:zS-2);
- fieldLine(-18,side<0?zN+2:zS-2,-18,goalZ);
- fieldLine(18,side<0?zN+2:zS-2,18,goalZ);
+ const edge=side<0?zN+10:zS-10;
+ fieldLine(-12,edge,12,edge);
+ fieldLine(-12,edge,-12,fieldCenterZ+side*20);
+ fieldLine(12,edge,12,fieldCenterZ+side*20);
 }
-function goal(x,z,dir=1){
- const y=.28,w=7.2,h=2.45;
- box(.13,h,.13,x-w/2,y+h/2,z,white);
- box(.13,h,.13,x+w/2,y+h/2,z,white);
- box(w,.13,.13,x,y+h,z,white);
-}
-
-// Five evenly spaced lanes on a proper rounded-rectangle athletics track.
- // Each lane follows the same smooth four-corner geometry; no pinched or diagonal joins.
+// Five clean lane-divider lines follow the same rounded geometry as the track.
 function roundedTrackPoints(width,depth,radius,y){
  const hw=width/2,hd=depth/2,r=Math.min(radius,hw*.48,hd*.48);
  const corners=[
@@ -274,21 +287,16 @@ function roundedTrackPoints(width,depth,radius,y){
   {cx:-hw+r,cz:-hd+r,a0:180,a1:270}
  ];
  const pts=[];
- for(const c of corners){
-  for(let j=0;j<=12;j++){
-   const a=(c.a0+(c.a1-c.a0)*j/12)*Math.PI/180;
-   pts.push([c.cx+r*Math.cos(a),y,fieldCenterZ+c.cz+r*Math.sin(a)]);
-  }
+ for(const c of corners) for(let j=0;j<=12;j++){
+  const a=(c.a0+(c.a1-c.a0)*j/12)*Math.PI/180;
+  pts.push([c.cx+r*Math.cos(a),y,fieldCenterZ+c.cz+r*Math.sin(a)]);
  }
- pts.push(pts[0]);
- return pts;
+ pts.push(pts[0]);return pts;
 }
-for(let lane=0;lane<5;lane++){
- const inset=lane*1.65;
- const pts=roundedTrackPoints(108-2*inset,74-2*inset,15-inset,.155);
- line(pts,0xe5d8c8,.045);
+for(let lane=1;lane<=4;lane++){
+ const inset=lane*2;
+ line(roundedTrackPoints(108-2*inset,74-2*inset,16-inset,.18),0xe5d8c8,.045);
 }
-
 // No invented basketball hoops or freestanding structures on the football pitch.
 
 // --- Covered spectator stand along the school-side edge of the field ---
