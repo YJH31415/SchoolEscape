@@ -358,11 +358,10 @@ for(let i=0;i<27;i++){
 // Rear central stair connects the raised spectator concourse to the main-building terrace.
 const rearStairCount=8, rearStairWidth=5.2, rearStairRun=.66;
 for(let step=0;step<rearStairCount;step++){
- const t=(step+1)/rearStairCount;
- const topY=rearStairTop-t*(rearStairTop-rearStairBottom);
- const h=standDeckTop-topY;
- const z=-28.35-(step+.5)*rearStairRun;
- box(rearStairWidth,h,rearStairRun,0,topY+h/2,z,concrete);
+ const topY=rearStairBottom+(step+1)*(rearStairTop-rearStairBottom)/rearStairCount;
+ const h=topY-rearStairBottom;
+ const z=-33.0+(step+.5)*rearStairRun;
+ box(rearStairWidth,h,rearStairRun,0,rearStairBottom+h/2,z,concrete);
  box(rearStairWidth+.06,.06,rearStairRun-.03,0,topY-.015,z,mat(0xc9c8c1));
 }
 for(const side of [-1,1]){
