@@ -711,7 +711,7 @@ function stairHeight(x,z){
  }
  // Three short, separate access treads on the podium's south/front edge.
  if(Math.abs(x)<1.75 && z>=-19.85 && z<=-18.65){
-  const step=z>-19.05?0:(z>-19.40?1:2);
+  const step=z>-18.99?1:(z>-19.33?2:3);
   return standDeckTop+step*.70/3;
  }
  // Flat top of the command podium; reached only through its own front access steps.
