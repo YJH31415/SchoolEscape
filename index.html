@@ -49,7 +49,7 @@ const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9bb7d0);
 scene.fog=new THREE.FogExp2(0x9a9aa0,0.0027);
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,700);
-camera.position.set(0,2.1,47);
+camera.position.set(0,2.1,52);
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
 renderer.setSize(innerWidth,innerHeight);
@@ -184,11 +184,20 @@ function line(points,color=0xffffff,r=.045){const curve=new THREE.CatmullRomCurv
 // Coordinate plan: main building north (-Z), sports field in front, entrance drive south (+Z).
 // Existing camera, keyboard/touch input, movement and game-state code are intentionally retained.
 
-// Site terrain: sports field is the lower level; the main building sits on a raised terrace.
-box(220,.65,220,0,-.48,5,mat(0x7d806f));
-box(190,.16,190,0,-.08,5,mat(0x68735f));
-box(118,.75,39,0,3.22,-43,mat(0x85857e));
-box(116,.16,37,0,3.68,-43,concrete);
+// TERRACED CAMPUS TOPOGRAPHY.
+// The reference does not show a level site: the sports ground is the lower platform,
+// the main block is on a raised terrace, and the north parking/service zone is higher again.
+box(300,2.0,310,0,-1.35,0,mat(0x77796d)); // broad earth foundation
+box(138,.55,108,0,-.18,26,mat(0x65735d)); // lower sports-ground terrace
+box(116,.85,43,0,3.18,-43,mat(0x85857e)); // main-building terrace
+box(114,.16,41,0,3.68,-43,concrete);
+box(64,.95,39,-3,5.05,-86,mat(0x85857e)); // upper parking terrace
+box(62,.16,37,-3,5.60,-86,concrete);
+// Retaining edges make the level changes legible instead of hiding them in a flat plane.
+box(118,3.5,1.1,0,1.85,-22,stone); // terrace retaining wall behind field
+box(66,2.5,1.0,-3,4.0,-66,stone); // parking terrace front retaining wall
+box(1.0,3.5,46,-59,1.7,-43,stone); // west cut edge
+box(1.0,4.0,48,58,2.0,-48,stone); // east cut edge
 // The reference entrance photo shows a rising access road, not one campus-wide ramp.
 // Keep the sports field flat and low; only the broad approach road climbs to the school terrace.
 function terrainRamp(x,width,zTop,zBottom,yTop,yBottom,surface=concrete){
@@ -201,15 +210,21 @@ function terrainRamp(x,width,zTop,zBottom,yTop,yBottom,surface=concrete){
  const m=new THREE.Mesh(g,surface);m.receiveShadow=true;scene.add(m);
 }
 terrainRamp(-18,22,-23,-3,3.7,0,asphalt);
-// The entrance reference has the sports ground immediately to the LEFT of the uphill driveway.
- // Continue the flat, lower artificial-turf field on that side; do not build a raised landscaped bank there.
-box(28,.12,22,-44,.18,-13,turf);
-for(let i=0;i<3;i++){
- box(8,.018,21,-54+i*8,.252,-13,
-  new THREE.MeshStandardMaterial({color:i%2?0x477c43:0x356c3b,roughness:1}));
+// Two distinct access ramps connect the lower sports terrace to the elevated school zone.
+terrainRamp(47,12,-18,12,3.6,0,asphalt);
+terrainRamp(-49,12,-18,12,3.6,0,asphalt);
+// West-side hard court visible beside the football track in the aerial view.
+box(20,.16,31,-55,.12,12,mat(0x936c59));
+for(let i=0;i<4;i++) box(4,.018,30,-63+i*5.3,.215,12,
+ new THREE.MeshStandardMaterial({color:i%2?0x8a6855:0x9d7964,roughness:1}));
+// A sloping planted bank and retaining wall reproduce the steep street-facing edge in the panorama.
+const slopeMat=new THREE.MeshStandardMaterial({color:0x526d43,roughness:1});
+terrainRamp(0,32, -5, 28, 7.0, 3.6, slopeMat);
+box(120,5.2,1.2,0,2.6,29,stone);
+for(let i=0;i<34;i++){
+ const x=-57+i*3.45;
+ makeShrub(x,34+(i%3)*.7,.9+(i%4)*.16);
 }
- // The RIGHT side remains a planted sloping bank beside the school approach.
-terrainRamp(7,28,-23,-3,3.55,0,mat(0x526b43));
 box(25,.14,4,-18,3.78,-24,concrete);
 
 // --- Main building: five storeys on the raised upper campus terrace ---
@@ -269,6 +284,55 @@ schoolBox(18.8,.45,17.2,-48,.2,-42,schoolSide);
 schoolBox(12,14,12,-34,7.2,-42,schoolSide);
 for(let floor=0;floor<4;floor++) for(let j=0;j<3;j++)
  schoolBox(2.6,1.55,.16,-38+j*3.6,2.6+floor*3.25,-35.88,windowGlass);
+
+// --- NORTH SERVICE ZONE: parking, east annex and Yunhwa building ---
+// Parking lies directly north of the main school block, on a higher paved terrace.
+const parkingSurface=box(57,.12,31,-3,5.72,-86,asphalt);
+const parkingLine=mat(0xe7e5d8);
+for(let row=0;row<2;row++){
+ const z=-96+row*19;
+ for(let i=0;i<8;i++){
+  const x=-27+i*6.8;
+  box(.12,.025,15,x,5.80,z,parkingLine);
+ }
+ box(54,.025,.13,-3,5.80,z-7.5,parkingLine);
+ box(54,.025,.13,-3,5.80,z+7.5,parkingLine);
+}
+// A few parked vehicles give the lot scale; keep them low-detail for browser performance.
+function parkedCar(x,z,color=0xbfc5c8){
+ const body=mat(color,.55,.12),tire=mat(0x202326),windowMat=mat(0x354b55,.25,.15);
+ box(2.15,.72,4.2,x,6.35,z,body);
+ box(1.75,.62,2.1,x,6.95,z-.15,windowMat);
+ for(const dx of [-1.02,1.02]) for(const dz of [-1.25,1.25])
+  cylinder(.34,.34,.18,x+dx,6.05,z+dz,tire,scene,12).rotation.z=Math.PI/2;
+}
+parkedCar(-17,-96,0xd9dce0);parkedCar(-8,-96,0x252a2e);
+parkedCar(6,-96,0xb6b9b5);parkedCar(18,-96,0x8d999e);
+parkedCar(-12,-76,0x9eaaa9);parkedCar(8,-76,0xe2e0d8);
+
+// Long narrow green-roof annex immediately east of the parking/main-block zone.
+const annexMat=mat(0x477d61),annexWall=facadeMaterial;
+box(13,11,43,48,11.1,-66,annexWall);
+box(13.8,.65,44,48,16.85,-66,annexMat);
+for(let floor=0;floor<3;floor++) for(let j=0;j<9;j++){
+ box(.13,1.65,.2,41.35,3.2+floor*3.25,-85+j*4.7,facadeTrim);
+ box(.14,1.65,2.0,41.25,3.2+floor*3.25,-85+j*4.7,windowGlass);
+}
+// Separate Yunhwa building farther east, set apart from the main building and annex.
+box(23,13,39,78,11.9,-62,schoolSide);
+box(24,.7,40,78,18.75,-62,mat(0x686f6b));
+for(let floor=0;floor<3;floor++) for(let j=0;j<5;j++){
+ box(.16,2.0,3.1,66.35,4.2+floor*3.6,-77+j*7.0,windowGlass);
+}
+box(24,.3,40,78,5.55,-62,facadeTrim);
+
+// East perimeter road runs north-south beside the annex and Yunhwa building.
+box(7,.16,150,99,.10,-20,asphalt);
+for(let z=-91;z<54;z+=12) box(.12,.025,5,99,.20,z,parkingLine);
+// Green planted strip and tall boundary trees separate the campus from the road.
+for(let i=0;i<17;i++){
+ makePineTree(91,-91+i*8.2,1.25+(i%3)*.18,i+17);
+}
 
 // --- Football field and athletics track: proportions based on aerial reference photo ---
 // Campus axis: school/covered stand is behind the north touchline (-Z).
@@ -544,8 +608,8 @@ function collidesAt(x,z){
  return wallColliders.some(b=>x+PLAYER_RADIUS>b.minX&&x-PLAYER_RADIUS<b.maxX&&z+PLAYER_RADIUS>b.minZ&&z-PLAYER_RADIUS<b.maxZ);
 }
 function moveWithCollisions(dx,dz){
- const nextX=THREE.MathUtils.clamp(camera.position.x+dx,-82,82);
- const nextZ=THREE.MathUtils.clamp(camera.position.z+dz,-75,82);
+ const nextX=THREE.MathUtils.clamp(camera.position.x+dx,-112,112);
+ const nextZ=THREE.MathUtils.clamp(camera.position.z+dz,-120,112);
  if(!collidesAt(nextX,camera.position.z))camera.position.x=nextX;
  if(!collidesAt(camera.position.x,nextZ))camera.position.z=nextZ;
 }
@@ -632,8 +696,8 @@ function animate(){
    const step=move.clone().multiplyScalar(speed*magnitude*dt);
    moveWithCollisions(step.x,step.z);
  }
- camera.position.x=THREE.MathUtils.clamp(camera.position.x,-82,82);
- camera.position.z=THREE.MathUtils.clamp(camera.position.z,-75,82);
+ camera.position.x=THREE.MathUtils.clamp(camera.position.x,-112,112);
+ camera.position.z=THREE.MathUtils.clamp(camera.position.z,-120,112);
  camera.position.y=2.1;
  // Wind animation: each leaf cluster sways subtly with a slightly different phase.
  const windTime=clock.elapsedTime;
