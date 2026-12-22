@@ -251,9 +251,39 @@ function makeNeedleGeometry(){
  geo.setIndex(indices);geo.computeVertexNormals();return geo;
 }
 const needleGeo=makeNeedleGeometry();
+// Build a naturally tapered, subtly crooked branch from a smooth curve.
+function organicWood(points,startRadius,endRadius,material,parent,seed=0){
+ const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)),false,'centripetal');
+ const tubularSegments=Math.max(10,points.length*5),radialSegments=8;
+ const frames=curve.computeFrenetFrames(tubularSegments,false);
+ const positions=[],indices=[];
+ for(let i=0;i<=tubularSegments;i++){
+  const t=i/tubularSegments,center=curve.getPointAt(t);
+  const taper=Math.pow(1-t,.82);
+  const radius=endRadius+(startRadius-endRadius)*taper;
+  const organic=1+.055*Math.sin(t*19+seed)+.025*Math.sin(t*37+seed*2);
+  for(let j=0;j<radialSegments;j++){
+   const a=j/radialSegments*Math.PI*2;
+   const offset=frames.normals[i].clone().multiplyScalar(Math.cos(a)*radius*organic)
+    .addScaledVector(frames.binormals[i],Math.sin(a)*radius*organic);
+   positions.push(center.x+offset.x,center.y+offset.y,center.z+offset.z);
+  }
+ }
+ for(let i=0;i<tubularSegments;i++)for(let j=0;j<radialSegments;j++){
+  const a=i*radialSegments+j,b=i*radialSegments+(j+1)%radialSegments;
+  const d=(i+1)*radialSegments+j,e=(i+1)*radialSegments+(j+1)%radialSegments;
+  indices.push(a,b,d,b,e,d);
+ }
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+ geo.setIndex(indices);geo.computeVertexNormals();
+ const mesh=new THREE.Mesh(geo,material);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);
+ return mesh;
+}
 function pineTree(x,z,scale=1){
  const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);scene.add(g);
- cylinder(.28,.48,5.8,0,2.9,0,trunk,g,9);
+ // The trunk is a single irregular, tapering piece of wood, not a cylinder.
+ organicWood([[0,0,0],[.035,1.1,.015],[-.045,2.25,.035],[.025,3.45,.015],[-.035,4.65,-.025],[0,5.9,0]],.43,.055,trunk,g,x*.17+z);
  const mobile=matchMedia('(max-width: 700px)').matches;
  const leafCount=mobile?1250:2300;
  const needleMat=new THREE.MeshStandardMaterial({
@@ -270,11 +300,15 @@ function pineTree(x,z,scale=1){
   for(let j=0;j<branchCount;j++){
    const a=j/branchCount*Math.PI*2+tier*.39;
    const length=spread*(.82+Math.random()*.3);
-   const branch=new THREE.Mesh(new THREE.CylinderGeometry(.035,.12,length,7),trunk);
-   branch.position.set(Math.cos(a)*length*.24,y,Math.sin(a)*length*.24);
-   branch.rotation.z=Math.sin(a)*-.22;
-   branch.rotation.x=Math.cos(a)*.22;
-   branch.castShadow=true;g.add(branch);
+   const bx=Math.cos(a),bz=Math.sin(a);
+   const droop=.18+Math.random()*.24;
+   // Uneven, gently arched limbs grow from the trunk and turn slightly downward.
+   organicWood([
+    [bx*.12,y-.10,bz*.12],
+    [bx*length*.30,y+.16,bz*length*.30],
+    [bx*length*.64,y+.08-droop*.25,bz*length*.64],
+    [bx*length*.91,y-.20-droop,bz*length*.91]
+   ],.105,.012,trunk,g,tier*31+j);
    // Needles emerge in small, irregular bundles along each branch.
    const perBranch=Math.ceil(leafCount/(5*branchCount));
    for(let k=0;k<perBranch&&index<leafCount;k++){
