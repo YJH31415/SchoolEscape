@@ -293,14 +293,14 @@ box(102,.30,10.2,0,standDeckY,-23.0,concrete);
 // Retaining wall is split into two wings. The central opening contains two distinct stair flights.
 const wallBottom=.18, wallHeight=standDeckTop-wallBottom;
 for(const side of [-1,1]){
- box(44.0,wallHeight,1.15,side*29.0,(standDeckTop+wallBottom)/2,standFrontZ,stone);
- box(44.0,.18,1.35,side*29.0,standDeckTop+.02,standFrontZ,concrete);
+ box(43.8,wallHeight,1.15,side*29.1,(standDeckTop+wallBottom)/2,standFrontZ,stone);
+ box(43.8,.18,1.35,side*29.1,standDeckTop+.02,standFrontZ,concrete);
 }
 
 // Two broad, separate staircases rise from the field to the terrace, one on either side
 // of the central announcer podium. Each flight has visible individual concrete treads.
 for(const side of [-1,1]){
- const cx=side*3.85, width=4.5, count=10, run=.78;
+ const cx=side*5.0, width=3.8, count=10, run=.78;
  const rise=(standDeckTop-.20)/count;
  for(let i=0;i<count;i++){
   const topY=.20+(i+1)*rise;
@@ -309,30 +309,21 @@ for(const side of [-1,1]){
   box(width+.08,.07,run-.035,cx,topY-.018,z,mat(0xc9c8c1));
  }
  // Low side cheek walls define the stair edges without closing the approach.
- box(.22,1.45,7.9,cx+side*2.38,.92,-21.85,stone);
+ box(.18,1.35,7.9,cx+side*2.02,.88,-21.85,stone);
 }
 
 // Central announcer podium: a compact raised platform between the two stair flights.
 // It is a single solid stage with a low front fascia and a simple safety rail.
 const podiumCenterZ=(podiumFrontZ+podiumBackZ)/2;
-box(7.0,.82,5.8,0,standDeckTop+.41,podiumCenterZ,stone);
-box(7.25,.12,6.0,0,podiumTop-.06,podiumCenterZ,concrete);
-box(7.0,.72,.18,0,standDeckTop+.36,podiumFrontZ,concrete);
+box(4.6,.82,5.8,0,standDeckTop+.41,podiumCenterZ,stone);
+box(4.85,.12,6.0,0,podiumTop-.06,podiumCenterZ,concrete);
+box(4.6,.72,.18,0,standDeckTop+.36,podiumFrontZ,concrete);
 for(const side of [-1,1]){
- const x=side*3.42;
+ const x=side*2.22;
  box(.12,.72,5.5,x,podiumTop+.36,podiumCenterZ,trim);
  for(let post=0;post<5;post++)
   box(.10,.68,.10,x,podiumTop+.34,podiumBackZ+.35+post*1.15,mat(0xbfc2bf));
 }
-// Short side steps connect the terrace deck to the podium top.
-for(const side of [-1,1]){
- for(let i=0;i<3;i++){
-  const h=(i+1)*.82/3;
-  box(1.45,h,1.15,side*4.25,standDeckTop+h/2,-22.0+i*1.15,concrete);
-  box(1.48,.055,1.10,side*4.25,standDeckTop+h-.015,-22.0+i*1.15,mat(0xc9c8c1));
- }
-}
-
 // Rebuilt spectator seating: two long, separate stepped banks to the left and right
 // of the central access/podium zone. No continuous bench slab crosses the stairs.
 for(const side of [-1,1]){
@@ -689,10 +680,10 @@ const wallColliders=[
 const PLAYER_RADIUS=.58, PLAYER_HEIGHT=1.75;
 const solidBoxes=[
  // Field-facing retaining wall wings; the two central stair openings remain clear.
- {minX:-51,maxX:-6.1,minZ:-18.55,maxZ:-17.25,minY:.15,maxY:standDeckTop},
- {minX:6.1,maxX:51,minZ:-18.55,maxZ:-17.25,minY:.15,maxY:standDeckTop},
+ {minX:-51,maxX:-7.0,minZ:-18.55,maxZ:-17.25,minY:.15,maxY:standDeckTop},
+ {minX:7.0,maxX:51,minZ:-18.55,maxZ:-17.25,minY:.15,maxY:standDeckTop},
  // Central podium body.
- {minX:-3.5,maxX:3.5,minZ:-25.1,maxZ:-19.1,minY:standDeckTop,maxY:podiumTop},
+ {minX:-2.3,maxX:2.3,minZ:-25.1,maxZ:-19.1,minY:standDeckTop,maxY:podiumTop},
  // Seating rows are solid obstacles at terrace height.
  ...[-1,1].flatMap(side=>Array.from({length:4},(_,row)=>{
   const cx=side*29.0,z=-20.15-row*1.72,y=standDeckTop+.22+row*.28;
@@ -731,12 +722,12 @@ function stairHeight(x,z){
   return rearStairTop-t*(rearStairTop-rearStairBottom);
  }
  // Two separate front stair flights rise from the field to the spectator terrace.
- if((x>=1.55&&x<=6.15 || x<=-1.55&&x>=-6.15) && z<=-17.8 && z>=-26.2){
+ if((x>=3.0&&x<=7.0 || x<=-3.0&&x>=-7.0) && z<=-17.8 && z>=-26.2){
   const t=THREE.MathUtils.clamp((-17.8-z)/8.4,0,1);
   return .20+t*(standDeckTop-.20);
  }
  // Central announcer podium is raised above the terrace, between the two front flights.
- if(Math.abs(x)<=3.5 && z>=-25.1 && z<=-19.1) return podiumTop;
+ if(Math.abs(x)<=2.3 && z>=-25.1 && z<=-19.1) return podiumTop;
  // Open terrace behind the seating and beside the podium.
  if(Math.abs(x)<50.5 && z>=-28.2 && z<=-18.0) return standDeckTop;
  // Main building terrace.
