@@ -301,8 +301,18 @@ box(14.8,.16,6.7,0,commandDeckY+.40,-22.0,mat(0x777d7b));
 // Continuous retaining plinth from the lower sports terrace up to the stand deck:
  // the command platform and spectator banks are physically supported, not floating.
 box(16.0,4.45,.8,0,2.32,-17.9,concrete);
-for(const x of [-48,-10,10,48]){
- box(.7,4.35,7.8,x,2.25,-22.0,concrete);
+// Load-bearing piers directly beneath the command deck and each spectator bank.
+ // Each pier reaches the ground plane; none of the seating decks is suspended in mid-air.
+for(const x of [-6.8,6.8]){
+ for(const z of [-24.8,-19.2]) box(1.0,4.3,1.0,x,2.15,z,concrete);
+}
+for(const side of [-1,1]){
+ const cx=side*29;
+ for(const xoff of [-16,0,16]){
+  for(const z of [-24.8,-19.2]){
+   box(1.0,4.3,1.0,cx+xoff,2.15,z,concrete);
+  }
+ }
 }
 
 // Left and right spectator stands. Both decks are level with the command platform.
@@ -636,15 +646,29 @@ const wallColliders=[
 ];
 const PLAYER_RADIUS=.58;
 function collidesAt(x,z){
- return wallColliders.some(b=>
-  x+PLAYER_RADIUS>b.minX && x-PLAYER_RADIUS<b.maxX &&
-  z+PLAYER_RADIUS>b.minZ && z-PLAYER_RADIUS<b.maxZ
- );
+ const r=PLAYER_RADIUS;
+ // Campus buildings: axis-aligned wall footprints.
+ if(wallColliders.some(b=>x+r>b.minX&&x-r<b.maxX&&z+r>b.minZ&&z-r<b.maxZ)) return true;
+ // Raised command deck and spectator platforms: solid only below deck height.
+ // The two narrow connector stair corridors remain open.
+ const footY=camera.position.y-1.7;
+ const onDeck=(cx,halfW,frontZ,backZ)=>{
+  return Math.abs(x-cx)<halfW+r && z>frontZ-r && z<backZ+r;
+ };
+ if(footY<commandDeckY-.25 && onDeck(0,7.75,-25.6,-18.4)) return true;
+ for(const side of [-1,1]){
+  const cx=side*29;
+  if(footY<standDeckY-.25 && onDeck(cx,19.5,-25.6,-18.4)){
+   // Keep the rear stair opening clear so the player can climb onto the seating deck.
+   const inStair=Math.abs(x-cx)<3.0 && z>=-30.8 && z<=-26.4;
+   if(!inStair) return true;
+  }
+ }
+ return false;
 }
-// Height field for the two actual access stair runs. Each step advances one riser;
-// walking up or down changes the camera's foot elevation instead of acting like a wall.
+// Height field for the actual stand access stairs and two short command/stand connectors.
 function stairHeight(x,z){
- // Rear stairs on both spectator banks: low end faces the field (+Z), high end faces the school (-Z).
+ // Rear stair runs rise from the sports-field ground level to the stand deck.
  for(const side of [-1,1]){
   const sx=side*29;
   if(Math.abs(x-sx)<3.0 && z>=-30.8 && z<=-26.4){
@@ -652,13 +676,17 @@ function stairHeight(x,z){
    return Math.round(t*5)*.88;
   }
  }
- // Small two-riser connectors between command platform and the two stand decks.
+ // Two small steps connect each side bank to the central command platform.
  for(const side of [-1,1]){
-  if(Math.abs(z+22.0)<.9 && Math.abs(x)>7.8 && Math.abs(x)<12.2){
-   const t=THREE.MathUtils.clamp((Math.abs(x)-7.8)/4.4,0,1);
+  const ax=Math.abs(x);
+  if(Math.abs(z+22.0)<1.05 && ax>=7.0 && ax<=12.0){
+   const t=THREE.MathUtils.clamp((ax-7.0)/5.0,0,1);
    return Math.round(t*2)*.44;
   }
  }
+ // Deck height is maintained while walking across either platform.
+ if(z>=-25.6&&z<=-18.4&&Math.abs(x)<=7.75) return 4.62;
+ if(z>=-25.6&&z<=-18.4&&Math.abs(Math.abs(x)-29)<=19.5) return 4.62;
  return 0;
 }
 function moveWithCollisions(dx,dz){
