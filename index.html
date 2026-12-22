@@ -230,37 +230,47 @@ schoolBox(12,14,12,-34,7.2,-42,schoolSide);
 for(let floor=0;floor<4;floor++) for(let j=0;j<3;j++)
  schoolBox(2.6,1.55,.16,-38+j*3.6,2.6+floor*3.25,-35.88,windowGlass);
 
-// --- Football field and athletics track ---
-function fieldLine(x1,z1,x2,z2){line([[x1,.30,z1],[x2,.30,z2]],0xe9e8d7,.055);}
-const fieldCenterZ=12, fieldW=88, fieldD=54;
-// Layer order and dimensions: red track base first, then inset green pitch.
-// Red apron extends 12 units beyond the turf on every side.
-const trackW=112,trackD=78;
-box(trackW,.22,trackD,0,.015,fieldCenterZ,mat(0x98594b));
-// Turf is narrower and shorter than the track base; no shared edges or overlap.
+// --- Football field and athletics track: proportions based on aerial reference photo ---
+// Campus axis: school/covered stand is behind the north touchline (-Z).
+// The blue basketball court sits beyond the opposite end (+Z), with the city skyline behind it.
+function fieldLine(x1,z1,x2,z2,y=.30,color=0xe9e8d7,r=.055){
+ line([[x1,y,z1],[x2,y,z2]],color,r);
+}
+const fieldCenterZ=12;
+const fieldW=96,fieldD=62;
+const trackHalfW=62,trackHalfD=45;
+const fieldHalfW=fieldW/2,fieldHalfD=fieldD/2;
+const zN=fieldCenterZ-fieldHalfD,zS=fieldCenterZ+fieldHalfD;
+const xL=-fieldHalfW,xR=fieldHalfW;
+
+// Full red track apron, with a clearly inset rectangular turf pitch.
+box(trackHalfW*2,.22,trackHalfD*2,0,.015,fieldCenterZ,mat(0x98594b));
 box(fieldW,.12,fieldD,0,.19,fieldCenterZ,turf);
-// Alternating turf bands fit exactly inside the 88 x 54 pitch.
-for(let i=0;i<11;i++){
- box(8,.018,53.5,-40+i*8,.26,fieldCenterZ,
+// Alternating broad turf mowing bands run the full length of the pitch.
+for(let i=0;i<12;i++){
+ box(8,.018,fieldD-.5,-44+i*8,.26,fieldCenterZ,
   new THREE.MeshStandardMaterial({color:i%2?0x477c43:0x356c3b,roughness:1}));
 }
-// Pitch markings.
-const zN=fieldCenterZ-fieldD/2+2.5,zS=fieldCenterZ+fieldD/2-2.5;
-const xL=-fieldW/2+2.5,xR=fieldW/2-2.5;
+// Football markings: touchlines, goal lines, halfway line, centre circle and penalty areas.
 fieldLine(xL,zN,xR,zN);fieldLine(xL,zS,xR,zS);
 fieldLine(xL,zN,xL,zS);fieldLine(xR,zN,xR,zS);
 fieldLine(0,zN,0,zS);
-const centerCircle=new THREE.Mesh(new THREE.TorusGeometry(8,.065,6,72),white);
+const centerCircle=new THREE.Mesh(new THREE.TorusGeometry(8.5,.065,6,80),white);
 centerCircle.rotation.x=Math.PI/2;centerCircle.position.set(0,.30,fieldCenterZ);scene.add(centerCircle);
+const centreSpot=new THREE.Mesh(new THREE.CircleGeometry(.22,16),white);
+centreSpot.rotation.x=-Math.PI/2;centreSpot.position.set(0,.305,fieldCenterZ);scene.add(centreSpot);
 for(const side of [-1,1]){
- const edgeZ=side<0?zN:zS;
- const boxEdgeZ=fieldCenterZ+side*17;
- fieldLine(-18,boxEdgeZ,18,boxEdgeZ);
- fieldLine(-18,edgeZ,-18,boxEdgeZ);
- fieldLine(18,edgeZ,18,boxEdgeZ);
+ const goalLine=side<0?zN:zS;
+ const areaInner=fieldCenterZ+side*17;
+ const sixInner=fieldCenterZ+side*7;
+ fieldLine(-19,goalLine+side*.02,19,goalLine+side*.02);
+ fieldLine(-19,goalLine,-19,areaInner);
+ fieldLine(19,goalLine,19,areaInner);
+ fieldLine(-8,goalLine,-8,sixInner);
+ fieldLine(8,goalLine,8,sixInner);
+ fieldLine(-8,sixInner,8,sixInner);
 }
-// Five lane boundaries on the red track. Each is a true rounded rectangle,
-// with straight sides and quarter-circle corners, all outside the green pitch.
+// White lane boundaries on the red running track. Rounded corners follow the oval.
 function addTrackLane(halfW,halfD,radius,y){
  const pts=[];
  const corners=[
@@ -269,19 +279,60 @@ function addTrackLane(halfW,halfD,radius,y){
   [-halfW+radius,halfD-radius,Math.PI/2,Math.PI],
   [-halfW+radius,-halfD+radius,Math.PI,Math.PI*1.5]
  ];
- for(const [cx,cz,a,b] of corners){
-  for(let j=0;j<=16;j++){
-   const t=a+(b-a)*j/16;
+ for(const [cx,cz,a0,a1] of corners){
+  for(let j=0;j<=18;j++){
+   const t=a0+(a1-a0)*j/18;
    pts.push([cx+radius*Math.cos(t),y,fieldCenterZ+cz+radius*Math.sin(t)]);
   }
  }
- pts.push(pts[0]);
- line(pts,0xe5d8c8,.045);
+ pts.push(pts[0]);line(pts,0xe5d8c8,.045);
 }
-for(let lane=0;lane<5;lane++){
- addTrackLane(55-lane*1.7,38-lane*1.7,12-lane*.25,.145);
-}
+for(let lane=0;lane<6;lane++) addTrackLane(61-lane*1.75,44-lane*1.75,13-lane*.35,.145);
 
+// --- Blue outdoor basketball court beyond the far end of the football pitch ---
+// Keep a visible strip of ground between the track and court, as in the aerial photo.
+const courtX=0,courtZ=78,courtW=43,courtD=25;
+const courtBlue=mat(0x287eae),courtLine=mat(0xf0f1e9),courtFrame=mat(0x30383b);
+box(53,.18,34,courtX,.10,courtZ,mat(0x8c6654)); // surrounding paved apron
+box(courtW,.14,courtD,courtX,.22,courtZ,courtBlue);
+function courtMark(x1,z1,x2,z2){
+ line([[x1,.31,z1],[x2,.31,z2]],0xf1f2eb,.075);
+}
+const cx1=-courtW/2+1.2,cx2=courtW/2-1.2;
+const cz1=courtZ-courtD/2+1.2,cz2=courtZ+courtD/2-1.2;
+courtMark(cx1,cz1,cx2,cz1);courtMark(cx1,cz2,cx2,cz2);
+courtMark(cx1,cz1,cx1,cz2);courtMark(cx2,cz1,cx2,cz2);
+courtMark(0,cz1,0,cz2);
+for(const side of [-1,1]){
+ const end=side<0?cx1:cx2,inner=side<0?cx1+7:cx2-7;
+ courtMark(inner,courtZ-6.2,inner,courtZ+6.2);
+ courtMark(end,courtZ-6.2,inner,courtZ-6.2);
+ courtMark(end,courtZ+6.2,inner,courtZ+6.2);
+ const arc=new THREE.Mesh(new THREE.TorusGeometry(6.2,.07,6,48,Math.PI),courtLine);
+ arc.rotation.x=Math.PI/2;arc.rotation.z=side<0?Math.PI/2:-Math.PI/2;
+ arc.position.set(inner,.32,courtZ);scene.add(arc);
+}
+// Two basketball goals with backboards, orange rims and support posts.
+const rimMat=mat(0xe58b36),boardMat=new THREE.MeshStandardMaterial({color:0xe4edf0,transparent:true,opacity:.88});
+for(const side of [-1,1]){
+ const x=side*(courtW/2-1.8),postZ=courtZ;
+ cylinder(.14,.18,3.25,x,1.85,postZ,courtFrame,scene,10);
+ box(.16,1.12,.10,x,3.45,postZ,boardMat);
+ box(.72,.48,.07,x,3.38,postZ+(side<0?-.13:.13),courtLine);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.48,.055,8,24),rimMat);
+ ring.rotation.x=Math.PI/2;ring.position.set(x,3.02,postZ+(side<0?-.85:.85));scene.add(ring);
+}
+// Low perimeter fence around the basketball court, with regular metal uprights.
+for(const z of [courtZ-courtD/2-1.8,courtZ+courtD/2+1.8]){
+ box(courtW+8,.10,.10,0,2.0,z,courtFrame);
+ for(let x=-25;x<=25;x+=2.5) box(.075,2.0,.075,x,1.0,z,courtFrame);
+}
+for(const x of [-courtW/2-2.2,courtW/2+2.2]){
+ box(.10,.10,courtD+5,x,2.0,courtZ,courtFrame);
+ for(let z=courtZ-courtD/2;z<=courtZ+courtD/2;z+=2.5) box(.075,2.0,.075,x,1.0,z,courtFrame);
+}
+// Clear gap and paved pedestrian connection between track and basketball court.
+box(34,.10,4,0,.08,59,asphalt);
 // --- Covered spectator stand along the school-side edge of the field ---
 box(88,.35,7.4,0,1.0,-18.8,mat(0x77766e));        // stand foundation
 for(let row=0;row<5;row++){
@@ -327,18 +378,64 @@ for(let i=0;i<10;i++){
 }
 for(let i=0;i<9;i++) pineTree(54+i*3.2,35+(i%2)*2,.85+(i%3)*.1);
 
-// Background urban context: apartment towers and low-rise city blocks.
-const skylineMat=[0x92999d,0xaaaead,0x7d878d,0xb5b6ad].map(c=>mat(c));
-for(let i=0;i<12;i++){
- const x=-100+i*18,z=-72-(i%3)*9,h=24+(i%4)*8,w=10+(i%3)*3;
- box(w,h,12,x,h/2,z,skylineMat[i%skylineMat.length]);
- for(let floor=0;floor<Math.floor(h/3);floor++) for(let col=0;col<3;col++)
-  box(1.9,1.35,.08,x-w*.34+col*w*.34,floor*3+2,z+6.08,glass);
+// --- Distant urban skyline behind the basketball court ---
+// Multiple depth layers create the dense Korean apartment-city silhouette in reference photo 4.
+const cityFacade=[0x9da6aa,0xb7b9b4,0x858f96,0xc2c1b8,0x747f88].map(c=>mat(c));
+const cityGlass=new THREE.MeshStandardMaterial({color:0x547184,metalness:.18,roughness:.3});
+const cityDark=mat(0x59636a);
+function apartmentBlock(x,z,w,d,h,variant=0){
+ const body=box(w,h,d,x,h/2-0.1,z,cityFacade[variant%cityFacade.length]);
+ // Repeated window grid on the camera-facing elevation.
+ const cols=Math.max(3,Math.floor(w/2.8)),rows=Math.max(4,Math.floor(h/3.0));
+ for(let row=0;row<rows;row++){
+  for(let col=0;col<cols;col++){
+   const wx=x-w/2+(col+.5)*w/cols;
+   const wy=1.5+row*(h-2)/rows;
+   box(Math.min(1.25,w/cols*.58),1.0,.07,wx,wy,z+d/2+.045,
+    (row+col)%5===0?cityDark:cityGlass);
+  }
+ }
+ // Narrow vertical facade bands and a simple roof parapet.
+ for(let col=0;col<=cols;col+=Math.max(2,Math.floor(cols/4))){
+  const wx=x-w/2+col*w/cols;
+  box(.10,h,.09,wx,h/2,z+d/2+.09,cityDark);
+ }
+ box(w+.25,.22,d+.25,x,h+.05,z,cityDark);
+ return body;
 }
-for(let i=0;i<9;i++){
- const x=-92+i*23,z=86+(i%2)*8,h=17+(i%4)*5;
- box(13,h,13,x,h/2,z,skylineMat[(i+1)%skylineMat.length]);
+// First row: mid-rise commercial blocks immediately beyond the court.
+for(let i=0;i<13;i++){
+ const x=-102+i*17,z=111+(i%3)*5;
+ const h=18+(i*7%13),w=11+(i%3)*2.5,d=10+(i%2)*3;
+ apartmentBlock(x,z,w,d,h,i);
 }
+// Second row: taller apartment towers, staggered to form a dense skyline.
+for(let i=0;i<11;i++){
+ const x=-112+i*22,z=139+(i%4)*7;
+ const h=37+(i*11%27),w=12+(i%3)*2.5,d=13;
+ apartmentBlock(x,z,w,d,h,i+2);
+ // Roof utility penthouse and vertical corner strips add recognizable tower detail.
+ box(w*.48,2.4,d*.55,x,h+1.35,z,cityFacade[(i+1)%cityFacade.length]);
+}
+// Side neighborhoods frame the distant view rather than leaving empty edges.
+for(let side of [-1,1]){
+ for(let i=0;i<7;i++){
+  const x=side*(92+i*12),z=75+i*12,h=16+(i%4)*6;
+  apartmentBlock(x,z,10+(i%2)*3,11,h,i+1);
+ }
+}
+// Low dark mountain ridge behind the buildings, matching the hazy horizon in the photo.
+function mountain(points,depth,color){
+ const shape=new THREE.Shape();
+ shape.moveTo(points[0][0],points[0][1]);
+ for(let i=1;i<points.length;i++) shape.lineTo(points[i][0],points[i][1]);
+ shape.lineTo(points[points.length-1][0],0);shape.lineTo(points[0][0],0);shape.closePath();
+ const geo=new THREE.ShapeGeometry(shape);
+ const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,roughness:1,side:THREE.DoubleSide}));
+ mesh.rotation.y=Math.PI;mesh.position.set(0,0,depth);mesh.scale.set(1,1,1);scene.add(mesh);
+}
+mountain([[-180,12],[-150,23],[-126,18],[-98,37],[-75,26],[-42,42],[-10,25],[22,39],[54,22],[82,34],[110,18],[145,29],[180,12]],190,0x596b75);
+mountain([[-180,8],[-140,18],[-112,12],[-80,26],[-48,15],[-12,31],[25,17],[58,27],[91,13],[126,22],[155,14],[180,8]],178,0x71818a);
 
 // Solid exterior collision volumes (world-space AABBs).
 // Player movement is resolved independently on X and Z for wall sliding.
