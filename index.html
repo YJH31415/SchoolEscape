@@ -312,11 +312,11 @@ const podiumDepth=podiumFrontZ-podiumBackZ;
 box(15.5,.55,7.2,0,standDeckY,-22.0,concrete);
 box(14.8,.16,6.7,0,standDeckY+.355,-22.0,mat(0x777d7b));
 // The central command podium is a continuous, unmistakably raised solid platform.
-box(6.2,.70,podiumDepth,0,standDeckTop+.35,podiumCenterZ,mat(0x777d7b));
+box(5.5,.70,podiumDepth,0,standDeckTop+.35,podiumCenterZ,mat(0x777d7b));
 // Flat top cap makes the podium read as one level platform, not as a stair flight.
-box(6.35,.10,podiumDepth+.10,0,podiumTop-.05,podiumCenterZ,mat(0x858b89));
+box(5.6,.10,podiumDepth+.10,0,podiumTop-.05,podiumCenterZ,mat(0x858b89));
 // Solid front fascia on the podium itself; the two stair flights remain to its left and right.
-box(6.2,.70,.16,0,standDeckTop+.35,podiumFrontZ-.08,concrete);
+box(5.5,.70,.16,0,standDeckTop+.35,podiumFrontZ-.08,concrete);
 // Raised outer shoulders frame the two side stair flights.
 for(const side of [-1,1]){
  box(.85,.70,podiumDepth,side*5.975,standDeckTop+.35,podiumCenterZ,mat(0x777d7b));
