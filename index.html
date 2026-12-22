@@ -311,9 +311,13 @@ const podiumDepth=podiumFrontZ-podiumBackZ;
 // Lower concrete plinth and continuous upper podium deck, split only at the two stair openings.
 box(15.5,.55,7.2,0,standDeckY,-22.0,concrete);
 box(14.8,.16,6.7,0,standDeckY+.355,-22.0,mat(0x777d7b));
-// Solid raised center of the podium.
-box(5.5,.70,podiumDepth,0,standDeckTop+.35,podiumCenterZ,mat(0x777d7b));
-// Raised outer shoulders frame the stair openings.
+// The central command podium is a continuous, unmistakably raised solid platform.
+box(6.2,.70,podiumDepth,0,standDeckTop+.35,podiumCenterZ,mat(0x777d7b));
+// Flat top cap makes the podium read as one level platform, not as a stair flight.
+box(6.35,.10,podiumDepth+.10,0,podiumTop-.05,podiumCenterZ,mat(0x858b89));
+// Solid front fascia on the podium itself; the two stair flights remain to its left and right.
+box(6.2,.70,.16,0,standDeckTop+.35,podiumFrontZ-.08,concrete);
+// Raised outer shoulders frame the two side stair flights.
 for(const side of [-1,1]){
  box(.85,.70,podiumDepth,side*5.975,standDeckTop+.35,podiumCenterZ,mat(0x777d7b));
  // Each stair starts inside the podium footprint and descends toward the field.
