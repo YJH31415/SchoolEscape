@@ -831,8 +831,9 @@ horizonGlow.scale.set(250,105,1);scene.add(horizonGlow);
 // Layered value noise creates connected, turbulent cloud masses instead of primitive blobs.
 // Clouds are world-space meshes on an atmospheric shell, never camera-facing sprites.
 function cloudHash(ix,iy,seed){
- const n=Math.sin(ix*127.1+iy*311.7+seed*74.7)*43758.5453;
- return n-Math.floor(n);
+ let n=(Math.imul(ix|0,374761393)+Math.imul(iy|0,668265263)+Math.imul(seed|0,1442695041))|0;
+ n=Math.imul(n^(n>>>13),1274126177);
+ return ((n^(n>>>16))>>>0)/4294967295;
 }
 function cloudNoise(x,y,seed){
  const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy;
