@@ -701,7 +701,7 @@ function makePineTree(x,z,scale=1,seed=0){
  const trunkMesh=makeTaperedPineTrunk(height,trunkRadius,random);
  tree.add(trunkMesh);
 
- const needleCapacity=560;
+ const needleCapacity=760;
  const needles=new THREE.InstancedMesh(pineNeedleGeometry,pineNeedleMaterial,needleCapacity);
  needles.instanceMatrix.setUsage(THREE.StaticDrawUsage);
  needles.castShadow=true;needles.receiveShadow=true;
@@ -781,6 +781,12 @@ function makePineTree(x,z,scale=1,seed=0){
  return tree;
 }
 
+// Shared foliage materials retained for the existing low shrubs.
+const pineLeafMaterials=[
+ new THREE.MeshStandardMaterial({color:0x294c32,map:foliageMap,bumpMap:foliageRelief,bumpScale:.08,roughness:1}),
+ new THREE.MeshStandardMaterial({color:0x365d39,map:foliageMap,bumpMap:foliageRelief,bumpScale:.08,roughness:1}),
+ new THREE.MeshStandardMaterial({color:0x496d3e,map:foliageMap,bumpMap:foliageRelief,bumpScale:.08,roughness:1})
+];
 // Keep shrubs as a separate landscaping type; the pine redesign does not alter them.
 function makeShrub(x,z,scale=1){
  const g=new THREE.Group();g.position.set(x,.2,z);g.scale.setScalar(scale);scene.add(g);
