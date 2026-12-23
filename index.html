@@ -753,7 +753,7 @@ function makePineTree(x,z,scale=1,seed=0){
    addPineBranch(tree,elbow,tip,trunkRadius*(.43-t*.19));
 
    // Two or three woody secondary twigs rise from each primary limb.
-   const twigCount=2+(random()>.42?1:0);
+   const twigCount=2+(random()>.82?1:0);
    for(let fork=0;fork<twigCount;fork++){
     const along=.34+fork*(.48/twigCount)+(random()-.5)*.07;
     const forkBase=start.clone().lerp(tip,along);
@@ -777,8 +777,7 @@ function makePineTree(x,z,scale=1,seed=0){
      addPineBranch(tree,fineBase,fineTip,trunkRadius*(.105-t*.032));
      const fineOut=fineTip.clone().sub(fineBase).normalize()
       .add(radial.clone().multiplyScalar(.42));
-     addNeedleCluster(fineBase.clone().lerp(fineTip,.42),fineOut,7+Math.floor(random()*4));
-     addNeedleCluster(fineBase.clone().lerp(fineTip,.82),fineOut,7+Math.floor(random()*4));
+     addNeedleCluster(fineBase.clone().lerp(fineTip,.62),fineOut,8+Math.floor(random()*4));
     }
 
     const twigOut=forkTip.clone().sub(forkBase).normalize()
