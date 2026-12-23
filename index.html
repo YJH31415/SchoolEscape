@@ -619,189 +619,244 @@ pineBarkMaterial.bumpMap=barkMap;
 pineBarkMaterial.bumpScale=.13;
 pineBarkMaterial.roughness=.96;
 
-// Small, dense pine needles are instanced; the branch hierarchy carries the silhouette.
-const pineNeedleGeometry=new THREE.CylinderGeometry(.0010,.0048,.19,4,1);
-pineNeedleGeometry.translate(0,.095,0);
+// Mature schoolyard pine: broad, layered crown, distributed needles and forked leaders.
+const pineNeedleGeometry=new THREE.CylinderGeometry(.0010,.0048,.34,4,1);
+pineNeedleGeometry.translate(0,.17,0);
 const pineNeedleMaterial=new THREE.MeshStandardMaterial({
- color:0xffffff,roughness:.94,metalness:0,vertexColors:true,
- side:THREE.DoubleSide
+ color:0xffffff,roughness:.92,metalness:0,vertexColors:true,side:THREE.DoubleSide
 });
 pineNeedleMaterial.onBeforeCompile=(shader)=>{
  shader.uniforms.uPineTime={value:0};
  shader.vertexShader=shader.vertexShader.replace(
-  '#include <common>',
-  '#include <common>\nuniform float uPineTime;'
+  '#include <common>','#include <common>\nuniform float uPineTime;'
  );
  shader.vertexShader=shader.vertexShader.replace(
   '#include <begin_vertex>',
-  `#include <begin_vertex>
-   float pineTipWeight = clamp(position.y / 0.19, 0.0, 1.0);
-   float pinePhase = instanceMatrix[3].x * 0.071 + instanceMatrix[3].z * 0.053;
-   float pineSway = sin(uPineTime * 1.12 + pinePhase) * 0.032
-                  + sin(uPineTime * 0.43 + pinePhase * 1.7) * 0.012;
-   transformed.x += pineSway * pineTipWeight;
-   transformed.z += cos(uPineTime * 0.87 + pinePhase) * 0.018 * pineTipWeight;`
+  '#include <begin_vertex>\n'+
+  'float pineTipWeight = clamp(position.y / 0.34, 0.0, 1.0);\n'+
+  'float pinePhase = instanceMatrix[3].x * 0.071 + instanceMatrix[3].z * 0.053;\n'+
+  'float pineSway = sin(uPineTime * 1.12 + pinePhase) * 0.026 + sin(uPineTime * 0.43 + pinePhase * 1.7) * 0.010;\n'+
+  'transformed.x += pineSway * pineTipWeight;\n'+
+  'transformed.z += cos(uPineTime * 0.87 + pinePhase) * 0.015 * pineTipWeight;'
  );
  pineNeedleMaterial.userData.pineShader=shader;
 };
-pineNeedleMaterial.customProgramCacheKey=()=> 'school-pine-needle-wind-v3';
+pineNeedleMaterial.customProgramCacheKey=()=> 'school-pine-needle-wind-v4';
 
-// Branch geometry is deliberately substantial: the lower trunk-to-branch junctions
-// read as woody limbs, while smaller tapered twigs split away from those limbs.
-const pineBranchGeometry=new THREE.CylinderGeometry(.72,1,1,8,1);
 const pineUp=new THREE.Vector3(0,1,0);
-
-// Deterministic PRNG: a tree's silhouette remains unchanged when it is moved/rebuilt.
 function pineRandom(seed){
  let state=(seed>>>0)||1;
  return ()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
 }
-function makeTaperedPineTrunk(height,radius,random){
- const rings=20, sides=12, positions=[],uvs=[],indices=[];
- const bendX=(random()-.5)*.28,bendZ=(random()-.5)*.24;
+
+// Organic woody limbs use a bent, uneven ring mesh rather than smooth primitive cylinders.
+function makeOrganicLimbGeometry(length,radius,random,flare=1){
+ const rings=9,sides=9,positions=[],uvs=[],indices=[];
+ const bendA=(random()-.5)*.12,bendB=(random()-.5)*.10;
  for(let iy=0;iy<=rings;iy++){
-  const t=iy/rings,y=height*t;
-  const r=radius*Math.pow(1-t,.78)+.008;
-  const cx=bendX*t*t+Math.sin(t*4.2)*.035;
-  const cz=bendZ*t*t+Math.sin(t*3.4+1.1)*.028;
+  const t=iy/rings;
+  const taper=(1-.64*t)*Math.pow(Math.max(.02,1-t*.92),.18);
+  const knot=1+.10*Math.sin(t*17+random()*1.4)+.045*Math.sin(t*39);
+  const cx=bendA*Math.sin(t*Math.PI)+bendB*t;
+  const cy=length*t;
   for(let j=0;j<=sides;j++){
    const a=j/sides*Math.PI*2;
-   const irregular=1+.045*Math.sin(a*5+iy*.61)+.022*Math.sin(a*9-iy*.37);
-   positions.push(cx+Math.cos(a)*r*irregular,y,cz+Math.sin(a)*r*irregular);
-   uvs.push(j/sides,t*1.9);
+   const ridge=1+.12*Math.sin(a*3+iy*.8)+.055*Math.sin(a*7-iy*.53)+.035*Math.cos(a*11+iy);
+   const rr=radius*taper*knot*ridge*(iy===0?flare:1);
+   positions.push(Math.cos(a)*rr+cx,cy,Math.sin(a)*rr+Math.sin(t*5)*.018);
+   uvs.push(j/sides,t*1.4);
   }
  }
  for(let iy=0;iy<rings;iy++) for(let j=0;j<sides;j++){
   const a=iy*(sides+1)+j,b=a+sides+1;
   indices.push(a,b,a+1,b,b+1,a+1);
  }
- const geometry=new THREE.BufferGeometry();
- geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
- geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
- geometry.setIndex(indices);geometry.computeVertexNormals();
- const mesh=new THREE.Mesh(geometry,pineBarkMaterial);
+ const g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+ g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+ g.setIndex(indices);g.computeVertexNormals();
+ return g;
+}
+function makeTaperedPineTrunk(height,radius,random){
+ const rings=32,sides=16,positions=[],uvs=[],indices=[];
+ const bendX=(random()-.5)*.34,bendZ=(random()-.5)*.30;
+ for(let iy=0;iy<=rings;iy++){
+  const t=iy/rings,y=height*t;
+  const baseFlare=1+1.05*Math.exp(-t*12);
+  const taper=Math.pow(Math.max(.025,1-t*.88),.72);
+  const r=radius*taper*baseFlare;
+  const cx=bendX*t*t+Math.sin(t*5.2)*.045;
+  const cz=bendZ*t*t+Math.sin(t*4.1+1.1)*.035;
+  for(let j=0;j<=sides;j++){
+   const a=j/sides*Math.PI*2;
+   const irregular=1+.095*Math.sin(a*5+iy*.42)+.052*Math.sin(a*11-iy*.31)+.025*Math.sin(a*17+iy*.77);
+   const verticalRidge=1+.035*Math.sin(t*height*5+a*2.0)+.018*Math.sin(t*height*11-a*3.0);
+   positions.push(cx+Math.cos(a)*r*irregular*verticalRidge,y,cz+Math.sin(a)*r*irregular*verticalRidge);
+   uvs.push(j/sides,t*2.0);
+  }
+ }
+ for(let iy=0;iy<rings;iy++) for(let j=0;j<sides;j++){
+  const a=iy*(sides+1)+j,b=a+sides+1;
+  indices.push(a,b,a+1,b,b+1,a+1);
+ }
+ const g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+ g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+ g.setIndex(indices);g.computeVertexNormals();
+ const mesh=new THREE.Mesh(g,pineBarkMaterial);
  mesh.castShadow=true;mesh.receiveShadow=true;
  return mesh;
 }
-function addPineBranch(parent,start,end,radius){
- const direction=end.clone().sub(start),length=direction.length();
- if(length<.025)return;
- const branch=new THREE.Mesh(pineBranchGeometry,pineBarkMaterial);
- branch.position.copy(start).add(end).multiplyScalar(.5);
- branch.quaternion.setFromUnitVectors(pineUp,direction.normalize());
- branch.scale.set(radius,length,radius);
+function addPineBranch(parent,start,end,radius,random,flare=1){
+ const delta=end.clone().sub(start),length=delta.length();
+ if(length<.035)return;
+ const branch=new THREE.Mesh(makeOrganicLimbGeometry(length,radius,random,flare),pineBarkMaterial);
+ branch.position.copy(start);
+ branch.quaternion.setFromUnitVectors(pineUp,delta.normalize());
  branch.castShadow=true;branch.receiveShadow=true;parent.add(branch);
+ return branch;
 }
 function makePineTree(x,z,scale=1,seed=0){
  const random=pineRandom(seed+7919);
  const tree=new THREE.Group();
  tree.position.set(x,0,z);tree.scale.setScalar(scale);
- const height=5.65+random()*.95;
- const trunkRadius=.19+random()*.055;
- const trunkMesh=makeTaperedPineTrunk(height,trunkRadius,random);
- tree.add(trunkMesh);
+ const height=5.75+random()*1.0;
+ const trunkRadius=.205+random()*.065;
+ const splitY=height*(.43+random()*.10);
+ tree.add(makeTaperedPineTrunk(splitY,trunkRadius,random));
 
- // Dense but compact needles: many short sprays rather than a few oversized leaves.
- const needleCapacity=2600;
+ // Broad root flares emerge from the trunk base and disappear into the ground.
+ const rootCount=5+Math.floor(random()*3);
+ for(let i=0;i<rootCount;i++){
+  const a=i*Math.PI*2/rootCount+random()*.35;
+  const dir=new THREE.Vector3(Math.cos(a),0,Math.sin(a));
+  const rootStart=new THREE.Vector3(0,.20,0);
+  const rootEnd=dir.clone().multiplyScalar(.62+random()*.34);
+  rootEnd.y=.035+random()*.07;
+  addPineBranch(tree,rootStart,rootEnd,trunkRadius*(.48+random()*.16),random,1.5);
+ }
+
+ const needleCapacity=5200;
  const needles=new THREE.InstancedMesh(pineNeedleGeometry,pineNeedleMaterial,needleCapacity);
  needles.instanceMatrix.setUsage(THREE.StaticDrawUsage);
- needles.castShadow=true;needles.receiveShadow=true;
+ needles.castShadow=false;needles.receiveShadow=false;
  const dummy=new THREE.Object3D(),needleColor=new THREE.Color();
  let needleCount=0;
- const greens=[0x173a28,0x1d452d,0x254f32,0x2d5a37,0x38633b,0x456e43,0x527849];
- function addNeedleCluster(anchor,outward,clusterSize=7){
+ const greens=[0x173a28,0x1d452d,0x254f32,0x2d5a37,0x38633b,0x456e43,0x527849,0x63864e];
+ function addNeedleCluster(anchor,outward,clusterSize=12){
   for(let n=0;n<clusterSize&&needleCount<needleCapacity;n++){
-   const jitter=new THREE.Vector3((random()-.5)*.34,(random()-.5)*.25,(random()-.5)*.34);
-   const direction=outward.clone().multiplyScalar(.58)
-    .add(new THREE.Vector3((random()-.5)*.35,.48+random()*.28,(random()-.5)*.35))
-    .add(jitter.clone().multiplyScalar(.22)).normalize();
-   dummy.position.copy(anchor).add(jitter.clone().multiplyScalar(.12));
+   const jitter=new THREE.Vector3((random()-.5)*.30,(random()-.5)*.22,(random()-.5)*.30);
+   const direction=outward.clone().multiplyScalar(.42)
+    .add(new THREE.Vector3((random()-.5)*.58,.30+random()*.55,(random()-.5)*.58))
+    .add(jitter.clone()*.0).normalize();
+   dummy.position.copy(anchor).add(jitter);
    dummy.quaternion.setFromUnitVectors(pineUp,direction);
    dummy.rotateY(random()*Math.PI*2);
-   const length=.58+random()*.34;
-   const width=.62+random()*.28;
+   const length=.82+random()*.30;
+   const width=.82+random()*.32;
    dummy.scale.set(width,length,width);
    dummy.updateMatrix();needles.setMatrixAt(needleCount,dummy.matrix);
    needleColor.setHex(greens[Math.floor(random()*greens.length)]);
-   needleColor.multiplyScalar(.88+random()*.22);
+   needleColor.multiplyScalar(.82+random()*.34);
    needles.setColorAt(needleCount,needleColor);
    needleCount++;
   }
  }
 
- // Seven uneven whorls. Each has fewer, much thicker primary limbs than before.
- const tierCount=7;
- for(let tier=0;tier<tierCount;tier++){
-  const t=tier/(tierCount-1);
-  const y=height*(.20+t*.70);
-  const tierRadius=(2.18*(1-t)+.20)*(0.88+random()*.22);
-  const branchCount=3+Math.floor(random()*2);
-  const phase=random()*Math.PI*2+t*.7;
-  for(let b=0;b<branchCount;b++){
-   const angle=phase+b*Math.PI*2/branchCount+(random()-.5)*.30;
+ // The lower crown is wide and irregular, with foliage spread along each limb, not only at tips.
+ const lowerTiers=5+Math.floor(random()*2);
+ for(let tier=0;tier<lowerTiers;tier++){
+  const t=tier/(lowerTiers-1);
+  const y=splitY*(.20+t*.70);
+  const reach=(2.05+Math.sin(t*Math.PI)*.48)*(1-.18*t)*(0.82+random()*.34);
+  const count=4+Math.floor(random()*2),phase=random()*Math.PI*2;
+  for(let b=0;b<count;b++){
+   const angle=phase+b*Math.PI*2/count+(random()-.5)*.34;
    const radial=new THREE.Vector3(Math.cos(angle),0,Math.sin(angle));
-   const reach=tierRadius*(.82+random()*.24);
-   const droop=.14+random()*.20;
-   const start=new THREE.Vector3(Math.cos(angle)*.035,y,Math.sin(angle)*.035);
-   const elbow=start.clone().add(radial.clone().multiplyScalar(reach*.52))
-    .add(new THREE.Vector3(0,-droop*.22,0));
-   const tip=start.clone().add(radial.clone().multiplyScalar(reach))
-    .add(new THREE.Vector3(0,-droop-reach*.035,0));
+   const start=new THREE.Vector3(Math.cos(angle)*.045,y,Math.sin(angle)*.045);
+   const elbow=start.clone().add(radial.clone().multiplyScalar(reach*.48)).add(new THREE.Vector3(0,-.10-random()*.13,0));
+   const tip=start.clone().add(radial.clone().multiplyScalar(reach)).add(new THREE.Vector3(0,-.18-random()*.22,0));
+   addPineBranch(tree,start,elbow,trunkRadius*(.58-t*.18),random,1.22);
+   addPineBranch(tree,elbow,tip,trunkRadius*(.37-t*.12),random);
 
-   // Thick structural limb, then a slightly slimmer outer continuation.
-   addPineBranch(tree,start,elbow,trunkRadius*(.62-t*.27));
-   addPineBranch(tree,elbow,tip,trunkRadius*(.43-t*.19));
-
-   // Two or three woody secondary twigs rise from each primary limb.
-   const twigCount=2+(random()>.82?1:0);
-   for(let fork=0;fork<twigCount;fork++){
-    const along=.34+fork*(.48/twigCount)+(random()-.5)*.07;
-    const forkBase=start.clone().lerp(tip,along);
-    const forkSide=(fork%2===0?-1:1);
-    const forkAngle=angle+forkSide*(.40+random()*.25);
-    const forkDir=new THREE.Vector3(
-     Math.cos(forkAngle),.30+random()*.26,Math.sin(forkAngle)
-    ).normalize();
-    const forkLength=reach*(.30+random()*.13);
-    const forkTip=forkBase.clone().add(forkDir.multiplyScalar(forkLength));
-    addPineBranch(tree,forkBase,forkTip,trunkRadius*(.22-t*.075));
-
-    // Fine tertiary shoots make the foliage edge irregular and layered.
-    for(let fine=0;fine<2;fine++){
-     const fineBase=forkBase.clone().lerp(forkTip,.48+fine*.28);
-     const fineAngle=forkAngle+(fine===0?-.55:.55);
-     const fineDir=new THREE.Vector3(
-      Math.cos(fineAngle),.35+random()*.24,Math.sin(fineAngle)
-     ).normalize();
-     const fineTip=fineBase.clone().add(fineDir.multiplyScalar(forkLength*(.42+random()*.12)));
-     addPineBranch(tree,fineBase,fineTip,trunkRadius*(.105-t*.032));
-     const fineOut=fineTip.clone().sub(fineBase).normalize()
-      .add(radial.clone().multiplyScalar(.42));
-     addNeedleCluster(fineBase.clone().lerp(fineTip,.62),fineOut,8+Math.floor(random()*4));
+   // Foliage clusters are placed at several points from the branch collar to its outer end.
+   const out=tip.clone().sub(start).normalize().add(radial.clone().multiplyScalar(.48));
+   for(let p=0;p<5;p++){
+    const u=.12+p*.19+(random()-.5)*.055;
+    const at=start.clone().lerp(tip,u);
+    addNeedleCluster(at,out,12+Math.floor(random()*7));
+    if(p===1||p===3){
+     const sideOut=out.clone().add(new THREE.Vector3(-radial.z,.18,radial.x));
+     addNeedleCluster(at.clone().add(new THREE.Vector3(0,.10,0)),sideOut,8+Math.floor(random()*5));
     }
-
-    const twigOut=forkTip.clone().sub(forkBase).normalize()
-     .add(radial.clone().multiplyScalar(.35));
-    addNeedleCluster(forkBase.clone().lerp(forkTip,.30),twigOut,8+Math.floor(random()*4));
-    addNeedleCluster(forkBase.clone().lerp(forkTip,.72),twigOut,8+Math.floor(random()*4));
    }
 
-   // Short sprays distributed along the main limb fill gaps close to the wood.
-   const primaryOut=tip.clone().sub(start).normalize().add(radial.clone().multiplyScalar(.5));
-   addNeedleCluster(elbow.clone().lerp(tip,.42),primaryOut,6+Math.floor(random()*3));
-   addNeedleCluster(elbow.clone().lerp(tip,.82),primaryOut,6+Math.floor(random()*3));
+   // Short secondary and fine twigs grow from the middle and outer portions of each limb.
+   for(let twig=0;twig<3;twig++){
+    const u=.28+twig*.22+(random()-.5)*.06;
+    const base=start.clone().lerp(tip,u);
+    const side=(twig%2===0?-1:1);
+    const twigAngle=angle+side*(.55+random()*.28);
+    const twigDir=new THREE.Vector3(Math.cos(twigAngle),.38+random()*.35,Math.sin(twigAngle)).normalize();
+    const twigTip=base.clone().add(twigDir.multiplyScalar(.62+random()*.32));
+    addPineBranch(tree,base,twigTip,trunkRadius*(.20-t*.045),random);
+    for(const v of [.28,.62,.92]){
+     const at=base.clone().lerp(twigTip,v);
+     addNeedleCluster(at,twigDir.clone().add(radial.clone().multiplyScalar(.28)),7+Math.floor(random()*5));
+    }
+   }
   }
  }
- // A narrow, irregular leader at the crown rather than a geometric cone.
- const leaderStart=new THREE.Vector3(0,height*.78,0);
- const leaderEnd=new THREE.Vector3((random()-.5)*.12,height+.42,(random()-.5)*.12);
- addPineBranch(tree,leaderStart,leaderEnd,trunkRadius*.24);
+
+ // Two or three substantial leaders split from the trunk around mid-height.
+ // Their unequal angles and heights create a mature, open crown instead of a Christmas-tree cone.
+ const leaderCount=2+Math.floor(random()*2);
+ const leaderPhase=random()*Math.PI*2;
+ for(let leader=0;leader<leaderCount;leader++){
+  const angle=leaderPhase+leader*Math.PI*2/leaderCount+(random()-.5)*.55;
+  const radial=new THREE.Vector3(Math.cos(angle),0,Math.sin(angle));
+  const split=new THREE.Vector3(radial.x*(.12+random()*.16),splitY,radial.z*(.12+random()*.16));
+  const leaderHeight=height*(.47+random()*.13);
+  const leaderTip=split.clone().add(radial.clone().multiplyScalar(.48+random()*.42));
+  leaderTip.y=leaderHeight;
+  addPineBranch(tree,split,leaderTip,trunkRadius*(.54+random()*.12),random,1.18);
+
+  // Each leader carries its own asymmetric lateral branch whorls.
+  const leaderTiers=3+Math.floor(random()*2);
+  for(let tier=0;tier<leaderTiers;tier++){
+   const t=(tier+.25)/leaderTiers;
+   const y=splitY+(leaderHeight-splitY)*t;
+   const center=split.clone().lerp(leaderTip,t);
+   const reach=(1.15+Math.sin(t*Math.PI)*.78)*(0.78+random()*.42);
+   const branchCount=3+Math.floor(random()*2);
+   const phase=angle+random()*Math.PI*2;
+   for(let b=0;b<branchCount;b++){
+    const a=phase+b*Math.PI*2/branchCount+(random()-.5)*.42;
+    const dir=new THREE.Vector3(Math.cos(a),0,Math.sin(a));
+    const end=center.clone().add(dir.clone().multiplyScalar(reach)).add(new THREE.Vector3(0,-.10-random()*.18,0));
+    addPineBranch(tree,center,end,trunkRadius*(.30-t*.09),random);
+    const branchOut=end.clone().sub(center).normalize().add(dir.clone().multiplyScalar(.38));
+    for(let p=0;p<4;p++){
+     const u=.16+p*.23;
+     const at=center.clone().lerp(end,u);
+     addNeedleCluster(at,branchOut,9+Math.floor(random()*6));
+    }
+    const twigBase=center.clone().lerp(end,.56);
+    const twigDir=dir.clone().add(new THREE.Vector3(0,.55,0)).normalize();
+    const twigTip=twigBase.clone().add(twigDir.multiplyScalar(.52+random()*.28));
+    addPineBranch(tree,twigBase,twigTip,trunkRadius*(.13-t*.035),random);
+    addNeedleCluster(twigBase.clone().lerp(twigTip,.45),twigDir,9+Math.floor(random()*5));
+    addNeedleCluster(twigTip,twigDir,9+Math.floor(random()*5));
+   }
+  }
+  addNeedleCluster(leaderTip,radial.clone().add(new THREE.Vector3(0,1,0)),12);
+ }
 
  needles.count=needleCount;
  needles.instanceMatrix.needsUpdate=true;
  if(needles.instanceColor) needles.instanceColor.needsUpdate=true;
  tree.add(needles);
- tree.userData.pine={seed,height,needleCount};
+ tree.userData.pine={seed,height,needleCount,leaderCount};
  scene.add(tree);
  return tree;
 }
