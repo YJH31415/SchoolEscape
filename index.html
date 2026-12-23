@@ -807,11 +807,35 @@ const sunDisc=new THREE.Mesh(
 );
 sunDisc.position.copy(sunVector.clone().normalize().multiplyScalar(260));
 scene.add(sunDisc);
+// Soft radial alpha texture: the glow fades to fully transparent before the
+// sprite's square boundary, preventing a visible rectangular card.
+const sunGlowCanvas=document.createElement('canvas');
+sunGlowCanvas.width=512;sunGlowCanvas.height=512;
+const sunGlowCtx=sunGlowCanvas.getContext('2d');
+const sunGlowGradient=sunGlowCtx.createRadialGradient(256,256,0,256,256,252);
+sunGlowGradient.addColorStop(0,'rgba(255,232,196,0.72)');
+sunGlowGradient.addColorStop(.09,'rgba(255,194,135,0.48)');
+sunGlowGradient.addColorStop(.24,'rgba(255,151,99,0.22)');
+sunGlowGradient.addColorStop(.48,'rgba(255,126,91,0.085)');
+sunGlowGradient.addColorStop(.76,'rgba(255,111,91,0.022)');
+sunGlowGradient.addColorStop(1,'rgba(255,111,91,0)');
+sunGlowCtx.fillStyle=sunGlowGradient;
+sunGlowCtx.fillRect(0,0,512,512);
+const sunGlowTexture=new THREE.CanvasTexture(sunGlowCanvas);
+sunGlowTexture.colorSpace=THREE.SRGBColorSpace;
 const sunHalo=new THREE.Sprite(new THREE.SpriteMaterial({
- color:0xffa65c,transparent:true,opacity:.22,depthWrite:false,blending:THREE.AdditiveBlending
+ map:sunGlowTexture,color:0xffffff,transparent:true,opacity:.72,
+ depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false
 }));
 sunHalo.position.copy(sunDisc.position);
-sunHalo.scale.set(64,64,1);scene.add(sunHalo);
+sunHalo.scale.set(92,92,1);scene.add(sunHalo);
+// A second, much broader low-opacity layer blends the glow into the sky.
+const sunBloom=new THREE.Sprite(new THREE.SpriteMaterial({
+ map:sunGlowTexture,color:0xffffff,transparent:true,opacity:.24,
+ depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false
+}));
+sunBloom.position.copy(sunDisc.position);
+sunBloom.scale.set(176,176,1);scene.add(sunBloom);
 // Wide orange-pink atmospheric glow sits along the western horizon.
 const horizonCanvas=document.createElement('canvas');horizonCanvas.width=512;horizonCanvas.height=256;
 const hctx=horizonCanvas.getContext('2d');
