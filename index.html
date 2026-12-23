@@ -748,7 +748,7 @@ function makePineTree(x,z,scale=1,seed=0){
    const jitter=new THREE.Vector3((random()-.5)*.30,(random()-.5)*.22,(random()-.5)*.30);
    const direction=outward.clone().multiplyScalar(.42)
     .add(new THREE.Vector3((random()-.5)*.58,.30+random()*.55,(random()-.5)*.58))
-    .add(jitter.clone()*.0).normalize();
+    .normalize();
    dummy.position.copy(anchor).add(jitter);
    dummy.quaternion.setFromUnitVectors(pineUp,direction);
    dummy.rotateY(random()*Math.PI*2);
