@@ -60,8 +60,9 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.12;
 mount.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xb18ba0,0x44313a,0.82));
-const sun=new THREE.DirectionalLight(0xff9a60,1.85);
+scene.add(new THREE.HemisphereLight(0xffdfc5,0x62534e,1.28));
+scene.add(new THREE.AmbientLight(0xffd8c2,0.28));
+const sun=new THREE.DirectionalLight(0xffb27d,2.25);
 sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);
 sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;
@@ -757,9 +758,9 @@ function moveWithCollisions(dx,dz){
 }
 
 // --- Compass-aligned world and physically based twilight sky ---
-// The local campus plan is rotated so its southward field axis points at bearing 150°.
-// Local +Z is campus-south; rotating it +30° around Y maps it to geographic bearing 150°.
-const CAMPUS_FIELD_BEARING=150;
+// The local campus plan is rotated so its field-facing axis points at bearing 200°.
+// Local +Z is campus-south; a -20° world rotation maps it to geographic bearing 200°.
+const CAMPUS_FIELD_BEARING=200;
 const WORLD_ROTATION=180-CAMPUS_FIELD_BEARING;
 const worldGroup=new THREE.Group();
 for(const child of [...scene.children]){
@@ -793,10 +794,10 @@ const sky=new Sky();
 sky.scale.setScalar(450000);
 scene.add(sky);
 const skyUniforms=sky.material.uniforms;
-skyUniforms.turbidity.value=10.5;
-skyUniforms.rayleigh.value=2.7;
-skyUniforms.mieCoefficient.value=0.009;
-skyUniforms.mieDirectionalG.value=0.84;
+skyUniforms.turbidity.value=8.2;
+skyUniforms.rayleigh.value=2.25;
+skyUniforms.mieCoefficient.value=0.0065;
+skyUniforms.mieDirectionalG.value=0.82;
 skyUniforms.sunPosition.value.copy(sunVector.clone().normalize());
 
 // A procedural sun disc and layered horizon glow reinforce the low western sunset.
@@ -826,44 +827,87 @@ const horizonDirection=bearingElevationToVector(SUN_AZIMUTH,0,250);
 horizonGlow.position.set(horizonDirection.x,17,horizonDirection.z);
 horizonGlow.scale.set(250,105,1);scene.add(horizonGlow);
 
-// Soft procedural cloud sprites: several translucent cloud banks at different depths.
-function makeCloudTexture(){
- const canvas=document.createElement('canvas');canvas.width=512;canvas.height=256;
- const ctx=canvas.getContext('2d');
- ctx.clearRect(0,0,512,256);
- for(let i=0;i<95;i++){
-  const x=20+Math.random()*472,y=35+Math.random()*165;
-  const rx=14+Math.random()*46,ry=8+Math.random()*22;
-  const grad=ctx.createRadialGradient(x,y,1,x,y,Math.max(rx,ry));
-  grad.addColorStop(0,'rgba(255,225,204,0.24)');
-  grad.addColorStop(.48,'rgba(220,190,184,0.13)');
-  grad.addColorStop(1,'rgba(100,110,135,0)');
-  ctx.fillStyle=grad;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();
+// Procedural volumetric-looking cloud sheets.
+// Layered value noise creates connected, turbulent cloud masses instead of primitive blobs.
+// Clouds are world-space meshes on an atmospheric shell, never camera-facing sprites.
+function cloudHash(ix,iy,seed){
+ const n=Math.sin(ix*127.1+iy*311.7+seed*74.7)*43758.5453;
+ return n-Math.floor(n);
+}
+function cloudNoise(x,y,seed){
+ const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy;
+ const sx=fx*fx*(3-2*fx),sy=fy*fy*(3-2*fy);
+ const a=cloudHash(ix,iy,seed),b=cloudHash(ix+1,iy,seed);
+ const d=cloudHash(ix,iy+1,seed),e=cloudHash(ix+1,iy+1,seed);
+ return THREE.MathUtils.lerp(THREE.MathUtils.lerp(a,b,sx),THREE.MathUtils.lerp(d,e,sx),sy);
+}
+function smoothCloud(a,b,x){
+ const t=THREE.MathUtils.clamp((x-a)/(b-a),0,1);
+ return t*t*(3-2*t);
+}
+function makeCloudTexture(seed){
+ const width=512,height=256,canvas=document.createElement('canvas');
+ canvas.width=width;canvas.height=height;
+ const ctx=canvas.getContext('2d'),pixels=ctx.createImageData(width,height);
+ for(let y=0;y<height;y++){
+  for(let x=0;x<width;x++){
+   const u=x/width,v=y/height;
+   // Broad horizontal cloud masses, medium turbulence and fine wisps.
+   const broad=cloudNoise(u*5.2,v*2.8,seed);
+   const medium=cloudNoise(u*13.5,v*7.2,seed+19);
+   const fine=cloudNoise(u*34,v*18,seed+43);
+   const wisps=cloudNoise(u*68,v*34,seed+71);
+   const field=broad*.49+medium*.27+fine*.16+wisps*.08;
+   const edge=Math.min(1,smoothCloud(0,.055,u),smoothCloud(0,.055,1-u),
+     smoothCloud(0,.10,v),smoothCloud(0,.10,1-v));
+   const alpha=smoothCloud(.49,.665,field)*edge;
+   const shade=THREE.MathUtils.clamp(.84+(field-.5)*.9+(1-v)*.08,.68,1);
+   const k=(y*width+x)*4;
+   pixels.data[k]=255;
+   pixels.data[k+1]=Math.round(224*shade);
+   pixels.data[k+2]=Math.round(211*shade);
+   pixels.data[k+3]=Math.round(alpha*218);
+  }
  }
- const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
+ ctx.putImageData(pixels,0,0);
+ const tex=new THREE.CanvasTexture(canvas);
+ tex.colorSpace=THREE.SRGBColorSpace;
+ tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;
+ tex.minFilter=THREE.LinearMipmapLinearFilter;
+ tex.magFilter=THREE.LinearFilter;
+ tex.generateMipmaps=true;
  return tex;
 }
-const cloudTexture=makeCloudTexture();
-const cloudMaterial=new THREE.SpriteMaterial({
- map:cloudTexture,color:0xc98e91,transparent:true,opacity:.82,
- depthWrite:false,blending:THREE.NormalBlending
-});
+const cloudTextures=Array.from({length:12},(_,i)=>makeCloudTexture(31+i*17));
+const cloudGeometry=new THREE.PlaneGeometry(1,1);
 const sunsetClouds=[];
-for(let i=0;i<24;i++){
- const cloud=new THREE.Sprite(cloudMaterial.clone());
- const angle=(i/24)*Math.PI*2+Math.random()*.2;
- const radius=170+Math.random()*170;
- cloud.position.set(Math.cos(angle)*radius,24+Math.random()*52,Math.sin(angle)*radius);
- const scale=65+Math.random()*95;
- cloud.scale.set(scale,scale*.38,1);
- cloud.material.opacity=.42+Math.random()*.32;
- scene.add(cloud);sunsetClouds.push({sprite:cloud,speed:.45+Math.random()*.45,phase:Math.random()*Math.PI*2});
+const CLOUD_ANGULAR_SPEED=0.00105; // radians/second; independent of camera rotation
+for(let i=0;i<30;i++){
+ const angle=(i/30)*Math.PI*2+(Math.random()-.5)*.18;
+ const radius=205+Math.random()*65;
+ const altitude=34+Math.random()*57;
+ const width=78+Math.random()*88;
+ const height=19+Math.random()*27;
+ const material=new THREE.MeshBasicMaterial({
+  map:cloudTextures[i%cloudTextures.length],color:0xffe0d0,
+  transparent:true,opacity:.76,depthWrite:false,
+  side:THREE.DoubleSide,blending:THREE.NormalBlending,toneMapped:false
+ });
+ const mesh=new THREE.Mesh(cloudGeometry,material);
+ mesh.scale.set(width,height,1);
+ mesh.renderOrder=2;
+ scene.add(mesh);
+ sunsetClouds.push({
+  mesh,baseAngle:angle,radius,altitude,width,height,
+  angularSpeed:CLOUD_ANGULAR_SPEED*(.94+Math.random()*.12),
+  roll:(Math.random()-.5)*.18
+ });
 }
 
 // Dusk color grading and atmospheric distance fade.
-scene.background=new THREE.Color(0x5b536f);
-scene.fog=new THREE.FogExp2(0x92717e,0.00185);
-renderer.toneMappingExposure=0.88;
+scene.background=new THREE.Color(0x756b83);
+scene.fog=new THREE.FogExp2(0x9b8188,0.00125);
+renderer.toneMappingExposure=1.06;
 
 // Player look + keyboard / touch controls
 let yaw=THREE.MathUtils.degToRad(30),pitch=0,locked=false,playMode=null,quiet=false,stickX=0,stickY=0;
@@ -944,12 +988,19 @@ function animate(){
  camera.position.z=THREE.MathUtils.clamp(camera.position.z,-120,112);
  const campusPos=worldToCampus(camera.position.x,camera.position.z);
  camera.position.y=1.7+stairHeight(campusPos.x,campusPos.z);
- // Wind animation: each leaf cluster sways subtly with a slightly different phase.
+ // Cloud motion is evaluated from absolute elapsed time in world coordinates.
+ // Camera yaw is not part of the cloud transform or angular-velocity calculation.
  const windTime=clock.elapsedTime;
  for(const cloud of sunsetClouds){
-  cloud.sprite.position.x+=cloud.speed*dt;
-  if(cloud.sprite.position.x>340)cloud.sprite.position.x=-340;
+  const angle=cloud.baseAngle+cloud.angularSpeed*windTime;
+  const x=Math.sin(angle)*cloud.radius;
+  const z=-Math.cos(angle)*cloud.radius;
+  const outward=new THREE.Vector3(x,cloud.altitude,z).normalize();
+  cloud.mesh.position.set(x,cloud.altitude,z);
+  cloud.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),outward.negate());
+  cloud.mesh.rotateZ(cloud.roll);
  }
+ // Wind animation: each leaf cluster sways subtly with a slightly different phase.
  for(const foliage of animatedFoliage){
   const mesh=foliage.mesh,mat4=new THREE.Matrix4(),base=new THREE.Matrix4(),rot=new THREE.Matrix4();
   const pivot=new THREE.Vector3(),q=new THREE.Quaternion(),scale=new THREE.Vector3();
