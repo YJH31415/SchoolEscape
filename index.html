@@ -836,20 +836,31 @@ const sunBloom=new THREE.Sprite(new THREE.SpriteMaterial({
 }));
 sunBloom.position.copy(sunDisc.position);
 sunBloom.scale.set(176,176,1);scene.add(sunBloom);
-// Wide orange-pink atmospheric glow sits along the western horizon.
-const horizonCanvas=document.createElement('canvas');horizonCanvas.width=512;horizonCanvas.height=256;
+// Broad western-horizon glow. Use a square radial texture whose alpha reaches
+// zero on every side; the sprite can be stretched into an oval without exposing
+// the rectangular texture boundary.
+const horizonCanvas=document.createElement('canvas');
+horizonCanvas.width=1024;horizonCanvas.height=1024;
 const hctx=horizonCanvas.getContext('2d');
-const horizonGradient=hctx.createRadialGradient(256,128,8,256,128,245);
-horizonGradient.addColorStop(0,'rgba(255,174,112,0.72)');
-horizonGradient.addColorStop(.28,'rgba(239,119,105,0.42)');
-horizonGradient.addColorStop(.62,'rgba(164,103,132,0.17)');
+const horizonGradient=hctx.createRadialGradient(512,512,0,512,512,470);
+horizonGradient.addColorStop(0,'rgba(255,190,132,0.58)');
+horizonGradient.addColorStop(.18,'rgba(255,151,116,0.40)');
+horizonGradient.addColorStop(.42,'rgba(239,119,120,0.20)');
+horizonGradient.addColorStop(.68,'rgba(184,111,145,0.075)');
+horizonGradient.addColorStop(.88,'rgba(130,105,150,0.018)');
 horizonGradient.addColorStop(1,'rgba(100,105,145,0)');
-hctx.fillStyle=horizonGradient;hctx.fillRect(0,0,512,256);
+hctx.fillStyle=horizonGradient;
+hctx.fillRect(0,0,1024,1024);
 const horizonTexture=new THREE.CanvasTexture(horizonCanvas);
-const horizonGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:horizonTexture,transparent:true,opacity:.78,depthWrite:false,blending:THREE.AdditiveBlending}));
+horizonTexture.colorSpace=THREE.SRGBColorSpace;
+const horizonGlow=new THREE.Sprite(new THREE.SpriteMaterial({
+ map:horizonTexture,transparent:true,opacity:.72,depthWrite:false,
+ blending:THREE.AdditiveBlending,toneMapped:false
+}));
 const horizonDirection=bearingElevationToVector(SUN_AZIMUTH,0,250);
 horizonGlow.position.set(horizonDirection.x,17,horizonDirection.z);
-horizonGlow.scale.set(250,105,1);scene.add(horizonGlow);
+horizonGlow.scale.set(340,170,1);
+scene.add(horizonGlow);
 
 // Procedural cloud field drifting through the world on a prevailing wind.
  // Clouds are horizontal world-space meshes, not camera-facing sprites.
